@@ -24,7 +24,7 @@ async function retryUrl(admin: SupabaseClient, mtx: string, notice: PaymentNotic
 async function notifySettled(admin: SupabaseClient, bookingId: string, outcome: "confirmed" | "deposit_paid") {
   const { data: b } = await admin
     .from("bookings")
-    .select("reference,trek_title,departure_date,adults,children,price_adult,price_child,addons_total,boarding_total,grand_total,balance_due,balance_due_date,contact_email")
+    .select("reference,trek_title,departure_date,adults,children,price_adult,price_child,room_selection,addons_total,boarding_total,grand_total,balance_due,balance_due_date,contact_email")
     .eq("id", bookingId)
     .single();
   if (!b?.contact_email) return;
@@ -35,7 +35,7 @@ async function notifySettled(admin: SupabaseClient, bookingId: string, outcome: 
   if (outcome === "deposit_paid")
     await sendDepositReceivedEmail({ ...base, balanceDue: b.balance_due, balanceDueDate: b.balance_due_date, boardingTotal: b.boarding_total });
   else
-    await sendBookingConfirmedEmail({ ...base, adults: b.adults, children: b.children, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total });
+    await sendBookingConfirmedEmail({ ...base, adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total });
 }
 
 // PhonePe returns the user here (REDIRECT) and may also POST server-to-server.

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { RoomLine } from "@/lib/tripCost";
 import { istToday } from "@/lib/date";
 import { createDraftSchema } from "./schema";
 
@@ -68,7 +69,7 @@ export async function createDraftBooking(admin: Admin, raw: unknown): Promise<Dr
     ...(input.room_selection && { _room_selection: input.room_selection }),
   });
   if (priceErr || !priced) throw new Error(`Pricing failed: ${priceErr?.message ?? "unknown"}`);
-  const p = priced as Record<string, number> & { boarding_name?: string | null };
+  const p = priced as Record<string, number> & { boarding_name?: string | null; room_lines?: RoomLine[] };
 
   // Client-supplied id: store only if it names an ACTIVE team member (rejects
   // tampered / inactive / foreign ids), else null.
@@ -101,7 +102,7 @@ export async function createDraftBooking(admin: Admin, raw: unknown): Promise<Dr
       price_adult: p.price_adult,
       price_child: p.price_child,
       addons_total: p.addons_total,
-      ...(input.room_selection && { room_selection: input.room_selection }),
+      ...(input.room_selection && { room_selection: { ...input.room_selection, lines: p.room_lines } }),
       boarding_location_id: boardingId,
       boarding_name: p.boarding_name ?? null,
       boarding_total: p.boarding_total ?? 0,
@@ -154,6 +155,7 @@ export type BookingRow = {
   children: number;
   // Present when the row comes from a full-row RPC (finalize/confirm); used for
   // the itemized receipt email. Optional because the col-subset selects omit them.
+  room_selection?: { lines?: RoomLine[] } | null;
   price_adult?: number;
   price_child?: number;
   addons_total?: number;

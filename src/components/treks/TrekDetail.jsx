@@ -231,7 +231,7 @@ export default async function TrekDetail({ trek }) {
       ),
     });
   }
-  if (trek.tripCost?.rows.length) {
+  if (Object.values(trek.tripCost.rates).some((rate) => rate.selling != null)) {
     sections.push({
       id: "trip-cost",
       label: "Trip Cost",

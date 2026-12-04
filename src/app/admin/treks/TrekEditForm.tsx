@@ -177,7 +177,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
     "s-itin": itinerary.some((d) => d.title.trim()) || !!f.brochure_url.trim(),
     "s-pkg": packages.some((p) => p.name.trim()),
     "s-boarding": boarding.some((b) => b.name.trim()),
-    "s-trip-cost": Boolean(initial.tripCost?.rows.length || initial.tripCost?.addons.length),
+    "s-trip-cost": Boolean(Object.values(initial.tripCost?.rates ?? {}).some((rate) => rate.selling !== "") || initial.tripCost?.addons.length),
     "s-deposit": deposit.type !== "none",
     "s-faq": faqs.some((q) => q.question.trim() && q.answer.trim()),
     "s-gallery": gallery.some((g) => g.image_url.trim()),

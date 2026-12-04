@@ -1,3 +1,4 @@
+import { ROOM_TYPES, type RoomLine } from "./tripCost";
 import { escapeHtml } from "./html";
 import { site } from "../data/site";
 
@@ -22,6 +23,7 @@ export type BookingEmail = {
   // Optional receipt line items (confirm/finalize rows carry them).
   adults?: number;
   children?: number;
+  roomLines?: RoomLine[];
   priceAdult?: number;
   priceChild?: number;
   addonsTotal?: number;
@@ -218,7 +220,7 @@ function receiptRow(label: string, qty: number, unit: number): string {
 export function bookingConfirmed(base: string, b: BookingEmail): Rendered {
   const hasItems = b.priceAdult != null && b.adults != null;
   const receipt = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px">
-${hasItems ? receiptRow("Adults", b.adults ?? 0, b.priceAdult ?? 0) + receiptRow("Children", b.children ?? 0, b.priceChild ?? 0) : ""}
+${b.roomLines?.length ? b.roomLines.map((line) => receiptRow(ROOM_TYPES.find((type) => type.key === line.sharing)?.label ?? "Room sharing", line.quantity, line.rate)).join("") : hasItems ? receiptRow("Adults", b.adults ?? 0, b.priceAdult ?? 0) + receiptRow("Children", b.children ?? 0, b.priceChild ?? 0) : ""}
 ${b.addonsTotal ? `<tr><td style="padding:6px 0;color:${C.muted};font-size:14px">Add-ons</td><td style="padding:6px 0;text-align:right;font-size:14px;font-weight:600">${rupees(b.addonsTotal)}</td></tr>` : ""}
 <tr><td style="padding:10px 0 0;border-top:1px solid ${C.line};font-weight:700">Total paid</td>
 <td style="padding:10px 0 0;border-top:1px solid ${C.line};text-align:right;font-weight:700">${rupees(b.total)}</td></tr></table>`;

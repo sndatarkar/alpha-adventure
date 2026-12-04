@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { istToday } from "@/lib/date";
-import type { TripCost } from "@/lib/tripCost";
+import { readTripCost, type StoredTripCost } from "@/lib/tripCost";
 import BookingFlow from "./BookingFlow";
 import { parseNotice } from "@/domain/booking/paymentNotice";
 import { paymentProvider } from "@/lib/payment/provider";
@@ -47,7 +47,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
     supabase.from("trek_boarding_locations").select("id,name,subtext,price").eq("trek_id", trek.id).order("position", { ascending: true }),
     supabase.from("treks").select("trip_cost").eq("id", trek.id).maybeSingle(),
   ]);
-  const tripCost = tripPricing?.trip_cost as TripCost | null | undefined;
+  const tripCost = readTripCost(tripPricing?.trip_cost as StoredTripCost | null);
 
   return (
     <BookingFlow
@@ -65,7 +65,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
       }}
       departures={departures ?? []}
       addons={addons ?? []}
-      tripCost={tripCost ?? null}
+      tripCost={tripCost}
       payMode={payModeNow()}
       user={user?.email ? { email: user.email } : null}
       teamMembers={teamMembers ?? []}

@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { publicClient, abs, SITE_URL } from "@/lib/seo";
 import { canonicalPath } from "@/lib/sections";
-import type { TripCost } from "@/lib/tripCost";
+import { readTripCost, type StoredTripCost } from "@/lib/tripCost";
 import { trekAboutText } from "@/lib/trekAbout";
 
 // Public read of a trek + all detail sections. Anon key + RLS (published,
@@ -136,7 +136,7 @@ export const getTrekBySlug = cache(async (slug: string) => {
 
   return {
     ...trek,
-    tripCost: (tripCost.data?.trip_cost ?? null) as TripCost | null,
+    tripCost: readTripCost(tripCost.data?.trip_cost as StoredTripCost | null),
     hero_slides: (heroSlides.data?.hero_slides ?? null) as string[] | null,
     itinerary: dayRows ?? [],
     inclusions: (inclusions.data ?? []).map((r) => r.text),
