@@ -2,18 +2,15 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { TripCostForm } from "@/lib/tripCost";
+import { ROOM_TYPES, type TripCostForm } from "@/lib/tripCost";
 import { saveTripCost } from "./actions";
 
-const emptyRow = { route: "", note: "", double: "", triple: "" };
 const inputClass = "w-full rounded-lg border border-line px-3 py-2 text-sm";
 
 export default function TripCostEditor({ slug, initial }: { slug: string; initial: TripCostForm }) {
   const [value, setValue] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean }>();
-  const updateRow = (index: number, patch: Partial<TripCostForm["rows"][number]>) =>
-    setValue({ ...value, rows: value.rows.map((row, i) => i === index ? { ...row, ...patch } : row) });
   const updateAddon = (index: number, patch: Partial<TripCostForm["addons"][number]>) =>
     setValue({ ...value, addons: value.addons.map((addon, i) => i === index ? { ...addon, ...patch } : addon) });
 
@@ -37,41 +34,36 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
 
   return (
     <fieldset disabled={saving} className="min-w-0 space-y-4">
-      <p className="text-sm text-gray-600">Enter per-person rates in rupees. Leave a room rate blank if it is unavailable. Guests enquire to confirm these rates.</p>
-      {value.rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-line">
-          <table className="w-full min-w-[460px] text-left text-sm">
-            <thead className="bg-page">
-              <tr>
-                <th scope="col" className="p-2">Pickup – drop</th>
-                <th scope="col" className="p-2">Double sharing</th>
-                <th scope="col" className="p-2">Triple sharing</th>
-                <th scope="col" className="p-2"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {value.rows.map((row, index) => (
-                <tr key={index} className="border-t border-line">
-                  <td className="min-w-40 space-y-1 p-2">
-                    <input className={inputClass} aria-label={`Route ${index + 1}`} placeholder="Pickup – drop" value={row.route} onChange={(event) => updateRow(index, { route: event.target.value })} />
-                    <input className={inputClass} aria-label={`Route ${index + 1} note`} placeholder="Optional route note" value={row.note} onChange={(event) => updateRow(index, { note: event.target.value })} />
+      <p className="text-sm text-gray-600">Enter prices per person in rupees. Checkout uses the discounted price when provided.</p>
+      <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="w-full min-w-[360px] text-left text-sm">
+          <thead className="bg-page"><tr>
+            <th scope="col" className="p-2">Room sharing</th>
+            <th scope="col" className="p-2">Selling cost</th>
+            <th scope="col" className="p-2">Discounted cost</th>
+          </tr></thead>
+          <tbody>
+            {ROOM_TYPES.map(({ key, label }) => (
+              <tr key={key} className="border-t border-line">
+                <th scope="row" className="p-2 font-medium">{label}</th>
+                {(["selling", "discounted"] as const).map((field) => (
+                  <td key={field} className="p-2">
+                    <input className={inputClass} inputMode="decimal" aria-label={`${label} ${field} cost`}
+                      value={value.rates[key][field]} onChange={(event) => setValue({
+                        ...value,
+                        rates: { ...value.rates, [key]: { ...value.rates[key], [field]: event.target.value } },
+                      })} />
                   </td>
-                  <td className="w-28 p-2"><input className={inputClass} inputMode="decimal" aria-label={`Route ${index + 1} double sharing price`} value={row.double} onChange={(event) => updateRow(index, { double: event.target.value })} /></td>
-                  <td className="w-28 p-2"><input className={inputClass} inputMode="decimal" aria-label={`Route ${index + 1} triple sharing price`} value={row.triple} onChange={(event) => updateRow(index, { triple: event.target.value })} /></td>
-                  <td className="p-2"><Button type="button" variant="secondary" size="sm" aria-label={`Remove route ${index + 1}`} onClick={() => setValue({ ...value, rows: value.rows.filter((_, i) => i !== index) })}>Remove</Button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Button type="button" variant="secondary" size="sm" disabled={value.rows.length >= 20} onClick={() => setValue({ ...value, rows: [...value.rows, emptyRow] })}>Add route</Button>
-      {value.rows.length > 0 && (
-        <label className="block space-y-1 text-sm font-semibold">
-          <span>Pricing notes</span>
-          <textarea className={inputClass} rows={3} value={value.notes} onChange={(event) => setValue({ ...value, notes: event.target.value })} />
-        </label>
-      )}
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <label className="block space-y-1 text-sm font-semibold">
+        <span>Pricing notes</span>
+        <textarea className={inputClass} rows={3} value={value.notes} onChange={(event) => setValue({ ...value, notes: event.target.value })} />
+      </label>
       <div className="space-y-2 border-t border-line pt-4">
         <h3 className="text-sm font-bold text-ink">Optional add-ons</h3>
         <p className="text-sm text-gray-600">Guests can select these at checkout. Prices apply per traveller.</p>

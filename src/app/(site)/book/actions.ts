@@ -313,6 +313,7 @@ async function confirmMockAndNotify(
           total: confirmed.grand_total,
           adults: confirmed.adults,
           children: confirmed.children,
+          roomLines: confirmed.room_selection?.lines,
           priceAdult: confirmed.price_adult,
           priceChild: confirmed.price_child,
           addonsTotal: confirmed.addons_total,

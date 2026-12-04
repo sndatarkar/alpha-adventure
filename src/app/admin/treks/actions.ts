@@ -264,10 +264,12 @@ export async function saveTripCost(slug: string, raw: unknown): Promise<{ ok: tr
   const { admin } = await requireAdmin();
   const parsed = tripCostInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { rows, notes, addons } = parsed.data;
+  const { rates, notes, addons } = parsed.data;
+  const { data: current, error: readError } = await admin.from("treks").select("trip_cost").eq("slug", slug).is("deleted_at", null).single();
+  if (readError || !current) return { ok: false, error: "Could not load the existing trek pricing." };
   const { data, error } = await admin.rpc("save_trek_trip_cost", {
     _slug: slug,
-    _cost: rows.length ? { rows, notes } : null,
+    _cost: { ...current.trip_cost, rates, notes },
     _addons: addons,
   });
   if (error) {

@@ -27,6 +27,9 @@ export const addonSelectionSchema = z.object({
   quantity: z.number().int().positive(),
 });
 
+const roomQuantity = z.number().int().min(0).max(40);
+const roomCounts = z.object({ triple: roomQuantity, double: roomQuantity, single: roomQuantity });
+
 export const createDraftSchema = z
   .object({
     trek_id: z.string().uuid(),
@@ -39,13 +42,12 @@ export const createDraftSchema = z
     addons: z.array(addonSelectionSchema).max(20).default([]),
     account_manager_id: z.string().uuid().nullable().optional(),
     room_selection: z.object({
-      row: z.number().int().min(0).max(19),
-      route: z.string().min(1).max(120),
-      sharing: z.enum(["double", "triple"]),
+      quantities: roomCounts,
     }).nullable().optional(),
     boarding_location_id: z.string().uuid().nullable().optional(),
   })
-  .refine((v) => v.adults + v.children >= 1, { message: "At least one traveller." });
+  .refine((v) => !v.room_selection || Object.values(v.room_selection.quantities).reduce((sum, count) => sum + count, 0) === v.adults + v.children,
+    { path: ["room_selection"], message: "Choose a room-sharing rate for every traveller." });
 
 export const emailSchema = z
   .string()

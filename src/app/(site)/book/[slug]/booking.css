@@ -141,3 +141,9 @@
 .bk-trust span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
 .bk-trust svg{width:17px;height:17px;color:var(--bk-primary)}
 .bk-err{color:var(--bk-danger);font-weight:600;margin-top:12px}
+.bk-room-list{margin:12px 0 6px;border:1px solid var(--bk-line);border-radius:14px}
+.bk-room-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px}
+.bk-room-row+.bk-room-row{border-top:1px solid var(--bk-line)}
+.bk-room-row .bk-stepc button{width:32px;height:32px}
+.bk-room-row .bk-stepc .bk-n{min-width:22px}
+@media(max-width:430px){.bk-room-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}.bk-room-row .bk-price{grid-row:2}.bk-room-row .bk-stepc{grid-column:2;grid-row:1/span 2}}
