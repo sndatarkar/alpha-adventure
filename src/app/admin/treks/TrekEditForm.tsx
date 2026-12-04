@@ -18,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { updateTrek } from "./actions";
 import ImageField from "@/app/admin/ImageField";
+import TripCostEditor from "./TripCostEditor";
+import type { TripCostForm } from "@/lib/tripCost";
 import BoardingEditor, { boardingPayload, type BoardingRow } from "./BoardingEditor";
 import DepositEditor, { depositPayload, type DepositState } from "./DepositEditor";
 
@@ -100,6 +102,7 @@ const SECTIONS = [
   { id: "s-itin", label: "Itinerary" },
   { id: "s-pkg", label: "Packages" },
   { id: "s-boarding", label: "Boarding" },
+  { id: "s-trip-cost", label: "Trip cost & add-ons" },
   { id: "s-deposit", label: "Deposit" },
   { id: "s-faq", label: "FAQs" },
   { id: "s-gallery", label: "Gallery" },
@@ -117,6 +120,7 @@ export type TrekEditInitial = {
   notes: string[];
   inclusions: string[]; exclusions: string[]; packages: Pkg[]; itinerary: Omit<Day, "secondImage">[]; faqs: Faq[]; gallery: GalleryImg[];
   // Boarding locations (migration 0029), max 4.
+  tripCost: TripCostForm | null;
   boarding: BoardingRow[]; boarding_disclaimer: string;
   // Deposit / split payment (migration 0030).
   deposit: DepositState;
@@ -173,6 +177,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
     "s-itin": itinerary.some((d) => d.title.trim()) || !!f.brochure_url.trim(),
     "s-pkg": packages.some((p) => p.name.trim()),
     "s-boarding": boarding.some((b) => b.name.trim()),
+    "s-trip-cost": Boolean(initial.tripCost?.rows.length || initial.tripCost?.addons.length),
     "s-deposit": deposit.type !== "none",
     "s-faq": faqs.some((q) => q.question.trim() && q.answer.trim()),
     "s-gallery": gallery.some((g) => g.image_url.trim()),
@@ -449,6 +454,12 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
 
           <SectionCard id="s-boarding" icon={<Bus size={16} />} title="Boarding locations" optional>
             <BoardingEditor rows={boarding} setRows={setBoarding} disclaimer={boardingDisclaimer} setDisclaimer={setBoardingDisclaimer} />
+          </SectionCard>
+
+          <SectionCard id="s-trip-cost" icon={<Wallet size={16} />} title="Trip cost and add-ons" optional>
+            {initial.tripCost ? <TripCostEditor slug={initial.slug} initial={initial.tripCost} /> : (
+              <p role="alert" className="text-sm text-red-700">Trip pricing could not be loaded. Apply the trip cost migration or reload to try again.</p>
+            )}
           </SectionCard>
 
           <SectionCard id="s-deposit" icon={<Wallet size={16} />} title="Deposit / split payment" optional>

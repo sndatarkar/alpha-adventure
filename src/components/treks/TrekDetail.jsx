@@ -7,7 +7,8 @@ import TrekSectionNav from "./TrekSectionNav";
 import TrekCard from "@/components/ui/TrekCard";
 import DownloadItinerary from "./DownloadItinerary";
 import TrekHeroSlider from "./TrekHeroSlider";
-import RoutePricingCards, { RoutePricingCard } from "./RoutePricingCards";
+import { RoutePricingCard } from "./RoutePricingCards";
+import TripCostTable from "./TripCostTable";
 import TrekCallbackCard from "./TrekCallbackCard";
 import NotToMissSlider from "./NotToMissSlider";
 import { getTrekReviews } from "@/lib/reviews";
@@ -155,12 +156,12 @@ export default async function TrekDetail({ trek }) {
               body: (
                 <>
                   {dayChips(d).length > 0 && (
-                    <div className="mb-4 grid grid-cols-4 gap-2 pt-3">
+                    <div className="mb-4 flex flex-wrap gap-2 pt-3">
                       {dayChips(d).map((m) => (
-                        <span key={m.label} className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-full border border-line/70 bg-page px-2.5 py-1.5 text-xs">
+                        <span key={m.label} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-line/70 bg-page px-3 py-1.5 text-xs">
                           <i className={`bi ${m.icon} shrink-0 text-primary`} />
                           <span className="shrink-0 text-gray-500">{m.label}</span>
-                          <strong className="truncate font-semibold text-ink">{m.value}</strong>
+                          <strong className="min-w-0 whitespace-normal font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{m.value}</strong>
                         </span>
                       ))}
                     </div>
@@ -228,6 +229,13 @@ export default async function TrekDetail({ trek }) {
           </div>
         </div>
       ),
+    });
+  }
+  if (trek.tripCost?.rows.length) {
+    sections.push({
+      id: "trip-cost",
+      label: "Trip Cost",
+      node: <TripCostTable cost={trek.tripCost} />,
     });
   }
   if (trek.gallery.length > 0) {

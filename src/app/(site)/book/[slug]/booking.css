@@ -52,10 +52,10 @@
 
 .bk-opt{display:flex;align-items:center;gap:14px;border:1.5px solid var(--bk-line);border-radius:14px;padding:16px 18px;margin-bottom:12px;cursor:pointer;transition:.14s;width:100%;text-align:left;background:var(--bk-surface);color:inherit;font:inherit}
 .bk-opt:hover{border-color:#f0c3ac;background:var(--bk-surface2)}
-.bk-opt[aria-checked="true"]{border-color:var(--bk-primary);background:#fff7f3;box-shadow:0 0 0 3px rgba(254,81,0,.08)}
+.bk-opt:is([aria-checked="true"],[aria-pressed="true"]){border-color:var(--bk-primary);background:#fff7f3;box-shadow:0 0 0 3px rgba(254,81,0,.08)}
 .bk-opt:disabled{opacity:.5;cursor:not-allowed}
 .bk-radio{width:20px;height:20px;border-radius:50%;border:2px solid #cbd0d6;flex:0 0 20px}
-.bk-opt[aria-checked="true"] .bk-radio{border-color:var(--bk-primary);background:radial-gradient(circle,var(--bk-primary) 45%,transparent 48%)}
+.bk-opt:is([aria-checked="true"],[aria-pressed="true"]) .bk-radio{border-color:var(--bk-primary);background:radial-gradient(circle,var(--bk-primary) 45%,transparent 48%)}
 .bk-radio.sq{border-radius:6px}
 .bk-opt .bk-m{flex:1;min-width:0}
 /* Column variant: the "pay later" option shows an indented split breakdown. */
