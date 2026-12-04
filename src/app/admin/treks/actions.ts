@@ -3,6 +3,8 @@
 import { maxItineraryPhotos, saveItineraryPhotos } from "@/lib/itineraryPhotos";
 
 import { revalidatePublicTrek } from "@/lib/revalidateTrek";
+import { revalidatePath } from "next/cache";
+import { tripCostInput, type TripCostForm } from "@/lib/tripCost";
 import { z } from "zod";
 import { requireAdmin } from "@/app/admin/data";
 import { boardingListSchema, reconcileBoarding } from "./boarding";
@@ -256,4 +258,28 @@ export async function deleteTrek(slug: string): Promise<Result> {
   if (error) { console.error("[deleteTrek]", error.message); return { ok: false, error: "Could not delete the trek." }; }
   revalidateTrek(slug);
   return { ok: true, slug };
+}
+
+export async function saveTripCost(slug: string, raw: unknown): Promise<{ ok: true; addons: TripCostForm["addons"] } | { ok: false; error: string }> {
+  const { admin } = await requireAdmin();
+  const parsed = tripCostInput.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const { rows, notes, addons } = parsed.data;
+  const { data, error } = await admin.rpc("save_trek_trip_cost", {
+    _slug: slug,
+    _cost: rows.length ? { rows, notes } : null,
+    _addons: addons,
+  });
+  if (error) {
+    console.error("[saveTripCost]", error.message);
+    return { ok: false, error: "Could not save trip cost and add-ons. Reload the trek and try again." };
+  }
+  revalidateTrek(slug);
+  revalidatePath(`/admin/treks/${slug}/edit`);
+  return {
+    ok: true,
+    addons: (data as { id: string; name: string; price: number }[]).map((addon) => ({
+      ...addon, price: String(addon.price / 100),
+    })),
+  };
 }

@@ -65,6 +65,7 @@ export async function createDraftBooking(admin: Admin, raw: unknown): Promise<Dr
     _children: input.children,
     _addons: input.addons,
     _boarding_id: boardingId,
+    ...(input.room_selection && { _room_selection: input.room_selection }),
   });
   if (priceErr || !priced) throw new Error(`Pricing failed: ${priceErr?.message ?? "unknown"}`);
   const p = priced as Record<string, number> & { boarding_name?: string | null };
@@ -100,6 +101,7 @@ export async function createDraftBooking(admin: Admin, raw: unknown): Promise<Dr
       price_adult: p.price_adult,
       price_child: p.price_child,
       addons_total: p.addons_total,
+      ...(input.room_selection && { room_selection: input.room_selection }),
       boarding_location_id: boardingId,
       boarding_name: p.boarding_name ?? null,
       boarding_total: p.boarding_total ?? 0,

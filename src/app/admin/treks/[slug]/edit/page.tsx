@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/app/admin/data";
+import type { TripCost } from "@/lib/tripCost";
 import TrekEditForm from "../../TrekEditForm";
 
 export const metadata = { title: "Edit trek", robots: { index: false, follow: false } };
@@ -16,7 +17,7 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     .maybeSingle();
   if (!t) notFound();
 
-  const [inc, exc, pkgs, iti, faq, gal, brd, heroSlides] = await Promise.all([
+  const [inc, exc, pkgs, iti, faq, gal, brd, heroSlides, tripCost, addons] = await Promise.all([
     admin.from("inclusions").select("text").eq("trek_id", t.id).order("sort"),
     admin.from("exclusions").select("text").eq("trek_id", t.id).order("sort"),
     admin.from("pricing_packages").select("name,price,inclusions,cta_label").eq("trek_id", t.id).order("sort"),
@@ -25,10 +26,21 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     admin.from("trek_gallery").select("image_url,caption").eq("trek_id", t.id).order("sort_order"),
     admin.from("trek_boarding_locations").select("id,name,subtext,price").eq("trek_id", t.id).order("position"),
     admin.from("treks").select("hero_slides").eq("id", t.id).maybeSingle(),
+    admin.from("treks").select("trip_cost").eq("id", t.id).single(),
+    admin.from("trek_addons").select("id,name,price").eq("trek_id", t.id).eq("active", true).order("position").order("id"),
   ]);
+  const cost = tripCost.data?.trip_cost as TripCost | null;
+  const priceInput = (paise: number | null) => paise === null ? "" : String(paise / 100);
 
   const initial = {
     slug: t.slug,
+    tripCost: tripCost.error || addons.error ? null : {
+      rows: (cost?.rows ?? []).map((row) => ({
+        ...row, double: priceInput(row.double), triple: priceInput(row.triple),
+      })),
+      notes: cost?.notes ?? "",
+      addons: (addons.data ?? []).map((addon) => ({ ...addon, price: priceInput(addon.price) })),
+    },
     title: t.title ?? "",
     summary: t.summary ?? "",
     overview: t.overview ?? "",
