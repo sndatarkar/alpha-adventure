@@ -32,4 +32,15 @@ describe("email templates", () => {
   it("keeps link targets in the text part", () => {
     expect(htmlToText(`<p>Go <a href="https://x.test/a?b=1&amp;c=2">here</a></p>`)).toBe("Go here (https://x.test/a?b=1&c=2)");
   });
+
+  it("receipt lists trek cost and room sharing separately for add-on room pricing", () => {
+    const b = { to: "a@b.c", reference: "AA-1", trekTitle: "Eureks", departureDate: "2027-01-09", seats: 1, total: 250100,
+      adults: 1, children: 0, priceAdult: 200, priceChild: 200, roomLines: [{ sharing: "triple" as const, quantity: 1, rate: 249900 }] };
+    const addOn = bookingConfirmed(BASE, { ...b, roomPricing: "add_on" }).text;
+    expect(addOn).toContain("Adults (1 × ₹2)");
+    expect(addOn).toContain("Triple sharing (1 × ₹2,499)");
+    const legacy = bookingConfirmed(BASE, b).text;
+    expect(legacy).not.toContain("Adults (1 ×");
+    expect(legacy).toContain("Triple sharing (1 × ₹2,499)");
+  });
 });
