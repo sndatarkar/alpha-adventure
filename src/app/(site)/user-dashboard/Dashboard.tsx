@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -346,7 +347,7 @@ function BookingDetail({ booking, existing, canReview, onClose, onSaved }: { boo
   const [travellers, setTravellers] = useState<any[] | null>(null);
   const [travErr, setTravErr] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useFormError();
   const [reviewOpen, setReviewOpen] = useState(false);
 
   useEffect(() => {

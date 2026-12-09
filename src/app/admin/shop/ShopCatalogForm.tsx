@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError } from "@/lib/formErrors";
 import { useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -50,6 +51,7 @@ export default function ShopCatalogForm({ initial, initialRevision, unavailable 
     const incomplete = products.find(({ name, price, image }) => !name.trim() || !price.trim() || !image.trim());
     if (incomplete) {
       setSelected(incomplete.id);
+      notifyError("Enter a product name, price, and image.");
       setFeedback({ message: "Enter a product name, price, and image.", error: true });
       return;
     }
@@ -61,9 +63,11 @@ export default function ShopCatalogForm({ initial, initialRevision, unavailable 
         setRevision(result.revision);
         setFeedback({ message: "Shop updated." });
       } else {
+        notifyError(result.error);
         setFeedback({ message: result.error, error: true });
       }
     } catch {
+      notifyError("Could not save the shop catalog.");
       setFeedback({ message: "Could not save the shop catalog.", error: true });
     } finally {
       setSaving(false);
@@ -84,7 +88,7 @@ export default function ShopCatalogForm({ initial, initialRevision, unavailable 
           </div>
         </div>
         {unavailable && <p role="alert" className="text-sm text-red-700">The shop catalog could not be loaded. Reload before making changes.</p>}
-        {feedback && <p role={feedback.error ? "alert" : "status"} className={`text-sm ${feedback.error ? "text-red-700" : "text-gray-700"}`}>{feedback.message}</p>}
+        {feedback && <p role={feedback.error ? undefined : "status"} className={`text-sm ${feedback.error ? "text-red-700" : "text-gray-700"}`}>{feedback.message}</p>}
         <div className="grid gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
           <div className="self-start rounded-xl border border-line bg-white p-3">
             <Button type="button" variant="secondary" onClick={add} disabled={locked} className="mb-3 w-full"><Plus size={16} /> Add product</Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError, useFormError } from "@/lib/formErrors";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,7 +84,10 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const [payToken, setPayToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
+  useEffect(() => {
+    if (paymentNotice && paymentNotice !== "pending") notifyError(noticeText(paymentNotice, "booking"));
+  }, [paymentNotice]);
   const [authTried, setAuthTried] = useState(false);
   const router = useRouter();
   // PhonePe is a full-page redirect: if the customer hits Back from its hosted page
@@ -97,7 +101,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
     };
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
-  }, []);
+  }, [setError]);
 
   const departure = useMemo(() => departures.find((d) => d.id === departureId), [departures, departureId]);
   const pax = adults + children;
@@ -169,7 +173,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   async function authenticate() {
     setError(null); setAuthTried(true);
     if (authMode === "register" && name.trim().length < 2) return setError("Enter your name.");
-    if (!/.+@.+\..+/.test(email)) return setError("Enter a valid email.");
+    if (!/.+@.+\..+/.test(email)) return setError("Enter a valid email address.");
     if (!password) return setError("Enter your password.");
     setBusy(true);
     try {
@@ -483,8 +487,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
               </Panel>
             )}
 
-            {paymentNotice && !error && <div className="bk-note" role="alert"><InfoIcon /> <span>{noticeText(paymentNotice, "booking")}</span></div>}
-            {error && <p className="bk-err" role="alert">{error}</p>}
+            {paymentNotice && !error && <div className="bk-note" role={paymentNotice === "pending" ? "status" : undefined}><InfoIcon /> <span>{noticeText(paymentNotice, "booking")}</span></div>}
           </div>
 
           <aside className="bk-aside"><div className="bk-card bk-panel bk-book">
@@ -545,7 +548,7 @@ function Foot({ back, next }: { back?: { label?: string; onClick: () => void }; 
 function TravellerForm({ value, isLead, onChange, back, next }: { value: Traveller; isLead: boolean; onChange: (t: Traveller) => void; back: { label: string; onClick: () => void }; next: { label: string; onClick: () => void } }) {
   const [touched, setTouched] = useState(false);
   const nameInvalid = touched && !value.full_name.trim();
-  const guardedNext = () => { if (!value.full_name.trim()) { setTouched(true); return; } next.onClick(); };
+  const guardedNext = () => { if (!value.full_name.trim()) { setTouched(true); notifyError("Please enter this traveller’s full name."); return; } next.onClick(); };
   return (
     <div>
       <label className="bk-fld">Full name <span className="bk-req">*</span></label>

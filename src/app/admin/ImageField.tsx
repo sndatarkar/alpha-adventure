@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import { useId, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Upload } from "lucide-react";
 import { createImageUpload } from "./upload/actions";
@@ -49,7 +50,7 @@ export default function ImageField({
   const [busy, setBusy] = useState(false);
   const [pct, setPct] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useFormError();
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

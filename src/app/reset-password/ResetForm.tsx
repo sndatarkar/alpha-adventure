@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
@@ -17,7 +18,7 @@ export default function ResetForm() {
   const [ready, setReady] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   // Reset links use a one-time token hash for a single explicit recovery exchange.
   useEffect(() => {
@@ -54,7 +55,7 @@ export default function ResetForm() {
       });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { if (session) setReady(true); });
     return () => { cancelled = true; sub.subscription.unsubscribe(); };
-  }, [supabase]);
+  }, [supabase, setError]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -76,7 +77,7 @@ export default function ResetForm() {
   if (!ready)
     return (
       <div className="space-y-3">
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-600">{error}</p>}
         <p className="text-sm text-gray-500">
           Open this page from your reset email or{" "}
           <a className="text-primary hover:underline" href="/forgot-password">request a new link</a>.

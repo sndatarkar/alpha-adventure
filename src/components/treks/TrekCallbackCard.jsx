@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError } from "@/lib/formErrors";
 import { useRef, useState } from "react";
 
 const fields = [
@@ -14,6 +15,11 @@ export default function TrekCallbackCard({ trekName }) {
   const submitting = useRef(false);
   const [status, setStatus] = useState({ state: "idle", message: "" });
 
+  function reportError(message) {
+    notifyError(message);
+    setStatus({ state: "error", message });
+  }
+
   async function requestCallback(event) {
     event.preventDefault();
     if (submitting.current) return;
@@ -24,7 +30,7 @@ export default function TrekCallbackCard({ trekName }) {
     const phone = values.get("phone").trim();
     const email = values.get("email").trim();
     if (!name || !/^\+?[\d\s().-]+$/.test(phone) || phone.replace(/\D/g, "").length < 10) {
-      setStatus({ state: "error", message: "Enter your name and a valid phone number." });
+      reportError("Enter your name and a valid phone number.");
       return;
     }
 
@@ -45,13 +51,13 @@ export default function TrekCallbackCard({ trekName }) {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setStatus({ state: "error", message: result.error?.message || fallbackError });
+        reportError(result.error?.message || fallbackError);
         return;
       }
       form.reset();
       setStatus({ state: "success", message: "Request received. Our team will call you back." });
     } catch {
-      setStatus({ state: "error", message: fallbackError });
+      reportError(fallbackError);
     } finally {
       submitting.current = false;
     }
@@ -81,7 +87,7 @@ export default function TrekCallbackCard({ trekName }) {
             <span>{status.state === "pending" ? "Sending…" : "Request callback"}</span>
           </button>
         </fieldset>
-        <p role="status" className={`mb-0 text-sm ${status.message ? "mt-3" : ""} ${status.state === "error" ? "text-red-700" : "text-[#426454]"}`}>
+        <p role={status.state === "error" ? undefined : "status"} className={`mb-0 text-sm ${status.message ? "mt-3" : ""} ${status.state === "error" ? "text-red-700" : "text-[#426454]"}`}>
           {status.message}
         </p>
       </form>

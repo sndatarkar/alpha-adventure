@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import { revealOnMount } from "@/lib/utils";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,7 +38,7 @@ export default function PostForm({
   const router = useRouter();
   const init = initial ?? EMPTY;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   const [title, setTitle] = useState(init.title);
   const [slug, setSlug] = useState(init.slug);
@@ -80,7 +81,7 @@ export default function PostForm({
         </div>
       </div>
 
-      {error && <div ref={revealOnMount} role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
+      {error && <div ref={revealOnMount} className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
 
       <Card>
         <CardHeader><CardTitle>Post</CardTitle></CardHeader>

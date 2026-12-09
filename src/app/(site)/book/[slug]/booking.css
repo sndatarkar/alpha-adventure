@@ -140,7 +140,6 @@
 .bk-trust{display:flex;gap:22px;flex-wrap:wrap}
 .bk-trust span{display:inline-flex;align-items:center;gap:7px;font-weight:600}
 .bk-trust svg{width:17px;height:17px;color:var(--bk-primary)}
-.bk-err{color:var(--bk-danger);font-weight:600;margin-top:12px}
 .bk-room-list{margin:12px 0 6px;border:1px solid var(--bk-line);border-radius:14px}
 .bk-room-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:12px}
 .bk-room-row+.bk-room-row{border-top:1px solid var(--bk-line)}

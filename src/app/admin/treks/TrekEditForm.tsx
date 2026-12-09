@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import TrekAboutEditor from "./TrekAboutEditor";
 import ItineraryDayPicker from "@/app/admin/treks/ItineraryDayPicker";
 import ItineraryPhotoFields from "./ItineraryPhotoFields";
@@ -132,7 +133,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [itineraryUploads, setItineraryUploads] = useState(0);
   const onItineraryUpload = (uploading: boolean) => setItineraryUploads((count) => count + (uploading ? 1 : -1));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
   const [f, setF] = useState(initial);
   const [applyBasePrice, setApplyBasePrice] = useState<boolean>();
   const useBasePriceForDepartures = applyBasePrice ?? Number(f.price) !== Number(initial.price);
@@ -314,7 +315,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
 
         {/* ── Center: form ── */}
         <main className="flex min-w-0 flex-col gap-5">
-          {error && <div ref={revealOnMount} role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
+          {error && <div ref={revealOnMount} className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
 
           <SectionCard id="s-basics" icon={<Sparkles size={16} />} title="Essentials">
             <div className="space-y-4">

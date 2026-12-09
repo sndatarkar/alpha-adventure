@@ -131,3 +131,38 @@ h1, h2, h3, h4, h5 {
 .trek-detail .gallery-item-card:hover .gallery-img{ transform:scale(1.05); }
 .trek-detail .gallery-item-hover{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:22px; background:rgba(17,15,15,.35); opacity:0; transition:opacity .25s ease; }
 .trek-detail .gallery-item-card:hover .gallery-item-hover{ opacity:1; }
+
+.site-error-notification {
+  position: fixed;
+  z-index: 2147483647;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  width: min(26rem, calc(100% - 2rem));
+  padding: 0.875rem;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #991b1b;
+  box-shadow: 0 12px 32px rgb(127 29 29 / 16%);
+  font: 500 0.875rem/1.5 var(--font-poppins), sans-serif;
+}
+
+.site-error-notification > svg { margin-top: 0.25rem; }
+.site-error-notification p { margin: 0; color: inherit; align-self: center; overflow-wrap: anywhere; }
+.site-error-notification button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+}
+.site-error-notification button:hover { background: #fef2f2; }
+.site-error-notification button:focus-visible { outline: 2px solid currentColor; }

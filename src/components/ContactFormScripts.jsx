@@ -1,4 +1,5 @@
 "use client";
+import { notifyError } from "@/lib/formErrors";
 import { useEffect } from "react";
 
 // Binds the legacy (Pattern B) contact form to POST /api/leads so enquiries are
@@ -13,7 +14,9 @@ export default function ContactFormScripts() {
     status?.setAttribute("aria-live", "polite");
     let sending = false;
     const setStatus = (msg, ok) => {
+      if (!ok) notifyError(msg);
       if (!status) return;
+      status.setAttribute("aria-live", ok ? "polite" : "off");
       status.textContent = msg;
       status.style.color = ok ? "#16a34a" : "#dc2626";
     };
