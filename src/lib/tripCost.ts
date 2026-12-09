@@ -18,6 +18,19 @@ export const ROOM_TYPES = [
 export type RoomType = (typeof ROOM_TYPES)[number]["key"];
 export type RoomCounts = Record<RoomType, number>;
 export type RoomLine = { sharing: RoomType; quantity: number; rate: number };
+// "add_on" (migration 0042): each traveller pays the trek price PLUS their room rate.
+// Absent on bookings priced before 0042, where the room rate replaced the trek price.
+export type RoomPricing = "add_on";
+
+/** Booking total, mirroring price_booking() in SQL (0042): room rates are charged on top of the trek price. */
+export function bookingTotal(parts: {
+  adults: number; children: number; adultUnit: number; childUnit: number;
+  roomLines?: { unit: number; quantity: number }[]; addonsTotal: number; boardingTotal: number;
+}): number {
+  const trekCost = parts.adults * parts.adultUnit + parts.children * parts.childUnit;
+  const roomTotal = (parts.roomLines ?? []).reduce((sum, line) => sum + line.unit * line.quantity, 0);
+  return trekCost + roomTotal + parts.addonsTotal + parts.boardingTotal;
+}
 
 export const tripCostInput = z.object({
   rates: z.object({ triple: rate, double: rate, single: rate }),

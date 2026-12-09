@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readTripCost, tripCostInput } from "./tripCost";
+import { bookingTotal, readTripCost, tripCostInput } from "./tripCost";
 
 const rates = {
   triple: { selling: "20999.50", discounted: "17999" },
@@ -25,5 +25,30 @@ describe("trip cost editor input", () => {
     expect(readTripCost({ rows: [{ double: 299900 }, { double: 349900 }] }).rates.double).toEqual({
       selling: 299900, discounted: null,
     });
+  });
+});
+
+describe("booking total (mirrors price_booking, migration 0042)", () => {
+  const base = { adults: 1, children: 0, adultUnit: 200, childUnit: 200, addonsTotal: 0, boardingTotal: 0 };
+
+  it("adds the room-sharing rate on top of the trek price", () => {
+    expect(bookingTotal({ ...base, roomLines: [{ unit: 249900, quantity: 1 }] })).toBe(250100);
+    expect(bookingTotal({ ...base, roomLines: [{ unit: 349900, quantity: 1 }] })).toBe(350100);
+  });
+
+  it("follows a trek price change", () => {
+    const rooms = [{ unit: 249900, quantity: 1 }];
+    expect(bookingTotal({ ...base, adultUnit: 300000, roomLines: rooms })).toBe(549900);
+  });
+
+  it("sums mixed sharing, add-ons and boarding", () => {
+    expect(bookingTotal({
+      ...base, adults: 3, addonsTotal: 75000, boardingTotal: 30000,
+      roomLines: [{ unit: 249900, quantity: 2 }, { unit: 299900, quantity: 1 }],
+    })).toBe(905300);
+  });
+
+  it("is the trek price alone when there are no room rates", () => {
+    expect(bookingTotal({ ...base, adults: 2, children: 1, childUnit: 100 })).toBe(500);
   });
 });
