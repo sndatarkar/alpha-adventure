@@ -107,6 +107,7 @@ const rowSchema = z.object({
   hero_image: z.string().trim().min(1, "Hero image required"),
   hero_slides: z.array(z.string().trim().min(1)).optional(),
   base_price: z.coerce.number().min(0).max(10_000_000), // ₹
+  apply_base_price_to_departures: z.boolean().default(false),
   difficulty: z.enum(["beginner", "moderate", "difficult"]).nullable(),
   status: z.enum(["draft", "published"]),
   group: z.enum(["sahyadri", "himalayan", "central", "backpacking", "near-nagpur"]).optional().or(z.literal("")),
@@ -183,7 +184,7 @@ export async function updateTrek(slug: string, raw: unknown): Promise<Result> {
     overview: t.overview,
     hero_image: t.hero_image,
     ...(t.hero_slides !== undefined && { hero_slides: t.hero_slides }),
-    base_price: toPaise(t.base_price),
+    ...(!t.apply_base_price_to_departures && { base_price: toPaise(t.base_price) }),
     difficulty: t.difficulty,
     status: t.status,
     published_at: t.status === "published" ? new Date().toISOString() : null,
@@ -214,6 +215,17 @@ export async function updateTrek(slug: string, raw: unknown): Promise<Result> {
 
   // Reconcile child content: clear then reinsert from the submitted arrays.
   const id = trek.id;
+  if (t.apply_base_price_to_departures) {
+    const { error: pricingError } = await admin.rpc("apply_trek_base_price", {
+      _trek_id: id,
+      _base_price: toPaise(t.base_price),
+    });
+    if (pricingError) {
+      console.error("[updateTrek] apply base price:", pricingError.message);
+      revalidateTrek(slug);
+      return { ok: false, error: "Could not apply the base price to upcoming departures. Try saving again." };
+    }
+  }
   await Promise.all([
     admin.from("inclusions").delete().eq("trek_id", id),
     admin.from("exclusions").delete().eq("trek_id", id),

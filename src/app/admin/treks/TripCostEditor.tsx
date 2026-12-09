@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError } from "@/lib/formErrors";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ROOM_TYPES, type TripCostForm } from "@/lib/tripCost";
@@ -23,9 +24,11 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
         setValue({ ...value, addons: result.addons });
         setMessage({ text: "Trip cost and add-ons saved.", error: false });
       } else {
+        notifyError(result.error);
         setMessage({ text: result.error, error: true });
       }
     } catch {
+      notifyError("Could not save pricing. Reload to check the latest values.");
       setMessage({ text: "Could not save pricing. Reload to check the latest values.", error: true });
     } finally {
       setSaving(false);
@@ -77,7 +80,7 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
         <Button type="button" variant="secondary" size="sm" disabled={value.addons.length >= 20} onClick={() => setValue({ ...value, addons: [...value.addons, { name: "", price: "" }] })}>Add optional add-on</Button>
       </div>
       <Button type="button" onClick={save}>{saving ? "Saving…" : "Save trip cost and add-ons"}</Button>
-      {message && <p role={message.error ? "alert" : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-green-700"}>{message.text}</p>}
+      {message && <p role={message.error ? undefined : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-green-700"}>{message.text}</p>}
     </fieldset>
   );
 }

@@ -1,4 +1,5 @@
 import "./globals.css";
+import ErrorNotification from "@/components/ErrorNotification";
 import { Poppins } from "next/font/google";
 import { site } from "@/data/site";
 import { SITE_URL } from "@/lib/seo";
@@ -50,7 +51,7 @@ export default function RootLayout({ children }) {
         <base href="/" />
       </head>
       {/* tt-magic-cursor is inert without style.css (which only (site) loads). */}
-      <body className="tt-magic-cursor">{children}</body>
+      <body className="tt-magic-cursor">{children}<ErrorNotification /></body>
     </html>
   );
 }

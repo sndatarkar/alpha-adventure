@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError, useFormError } from "@/lib/formErrors";
 import { useEffect, useState } from "react";
 import { startBalancePayment, verifyBalancePayment } from "../../book/actions";
 import type { CheckoutOrder } from "@/domain/booking/razorpayPayment";
@@ -44,7 +45,10 @@ export default function PayBalance({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
+  useEffect(() => {
+    if (paymentNotice && paymentNotice !== "pending") notifyError(noticeText(paymentNotice, "balance"));
+  }, [paymentNotice]);
   const [done, setDone] = useState(false);
 
   // Back from PhonePe's hosted page can restore this page frozen on "Starting…";
@@ -57,7 +61,7 @@ export default function PayBalance({
     };
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
-  }, []);
+  }, [setError]);
 
   async function pay() {
     setError(null);
@@ -175,8 +179,8 @@ export default function PayBalance({
         />
         <p className="text-xs text-[#6b6460] mb-4">We use this to confirm it&apos;s your booking.</p>
 
-        {paymentNotice && !error && <p className="text-sm text-[#6b6460] mb-3" role="alert">{noticeText(paymentNotice, "balance")}</p>}
-        {error && <p className="text-sm text-red-600 mb-3" role="alert">{error}</p>}
+        {paymentNotice && !error && <p className="text-sm text-[#6b6460] mb-3" role={paymentNotice === "pending" ? "status" : undefined}>{noticeText(paymentNotice, "balance")}</p>}
+        {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
 
         <button
           type="button"

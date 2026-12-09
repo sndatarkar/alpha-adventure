@@ -121,7 +121,7 @@ export async function settleRazorpayPayment(admin: Admin, paymentIn: RzpPayment,
       background(sendBookingConfirmedEmail({
         to: b.contact_email, reference: b.reference, trekTitle: b.trek_title ?? "your trek",
         departureDate: b.departure_date, seats: (b.adults ?? 0) + (b.children ?? 0), total: b.grand_total,
-        adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total,
+        adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, roomPricing: b.room_selection?.pricing, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total,
       }));
     }
     return { outcome: "confirmed", bookingId: res.booking_id!, reference };

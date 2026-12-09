@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import TrekAboutEditor from "./TrekAboutEditor";
 import ItineraryDayPicker from "@/app/admin/treks/ItineraryDayPicker";
 import ItineraryPhotoFields from "./ItineraryPhotoFields";
@@ -132,8 +133,10 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [itineraryUploads, setItineraryUploads] = useState(0);
   const onItineraryUpload = (uploading: boolean) => setItineraryUploads((count) => count + (uploading ? 1 : -1));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
   const [f, setF] = useState(initial);
+  const [applyBasePrice, setApplyBasePrice] = useState<boolean>();
+  const useBasePriceForDepartures = applyBasePrice ?? Number(f.price) !== Number(initial.price);
   const set = (k: keyof TrekEditInitial, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
   const [inclusions, setInclusions] = useState<string[]>(initial.inclusions.length ? initial.inclusions : [""]);
   const [exclusions, setExclusions] = useState<string[]>(initial.exclusions.length ? initial.exclusions : [""]);
@@ -209,7 +212,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
     const payload = {
       title: f.title, summary: f.summary, overview: f.overview, hero_image: f.hero_image,
       hero_slides: heroSlideEdits?.map((slide) => slide.image.trim()).filter(Boolean),
-      base_price: f.price, difficulty: f.difficulty || null, status: f.status,
+      base_price: f.price, apply_base_price_to_departures: useBasePriceForDepartures, difficulty: f.difficulty || null, status: f.status,
       group: f.group, tags: clean(f.tags), badge: f.badge,
       region: f.region, location: f.location, state: f.state,
       duration_days: f.duration_days || undefined,
@@ -312,7 +315,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
 
         {/* ── Center: form ── */}
         <main className="flex min-w-0 flex-col gap-5">
-          {error && <div ref={revealOnMount} role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
+          {error && <div ref={revealOnMount} className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
 
           <SectionCard id="s-basics" icon={<Sparkles size={16} />} title="Essentials">
             <div className="space-y-4">
@@ -328,6 +331,11 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
                   </div>
                 </Field>
               </div>
+              <label className="flex items-start gap-2 text-sm text-gray-600">
+                <input className="mt-1" type="checkbox" checked={useBasePriceForDepartures}
+                  onChange={(event) => setApplyBasePrice(event.target.checked)} />
+                <span>Replace custom prices on upcoming departures with this base price. Edit room-sharing rates under Trip cost and add-ons.</span>
+              </label>
               <div>
                 <span className="mb-2 block text-xs font-semibold text-ink">Difficulty</span>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Difficulty">

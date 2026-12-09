@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError, useFormError } from "@/lib/formErrors";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -9,7 +10,7 @@ import {
   LayoutDashboard, CalendarRange, Inbox, Mountain, Package, FileText, Image as ImageIcon,
   Users, Star, CreditCard, RotateCcw, Banknote, Settings as Cog, Mail, ShieldCheck,
   Search, Bell, ChevronRight, Plus, Filter, MoreHorizontal, TrendingUp, TrendingDown, Ticket,
-  X, Check, AlertCircle, Loader2,
+  X, Check, Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trekAboutHtml, trekAboutStyles } from "@/lib/trekAbout";
@@ -166,12 +167,13 @@ export default function AdminShell({ data }: { data: AdminData }) {
   const [bellOpen, setBellOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState<null | { type: ModalType }>(null);
-  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const active = NAV.find((n) => n.key === section)!;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const notify = (msg: string, ok = true) => {
-    setToast({ msg, ok });
+    if (!ok) { notifyError(msg); return; }
+    setToast(msg);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), 3000);
   };
@@ -336,8 +338,8 @@ export default function AdminShell({ data }: { data: AdminData }) {
 
       {modal && <EntityModal type={modal.type} treks={actions.treks} trekOptions={actions.trekOptions} onSave={modal.type === "booking" ? actions.addBooking : modal.type === "trek" ? actions.addTrek : actions.saveDeparture} onClose={() => setModal(null)} />}
       {toast && (
-        <div role={toast.ok ? "status" : "alert"} className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-xl border border-line bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
-          {toast.ok ? <Check size={16} className="text-green-400" /> : <AlertCircle size={16} className="text-red-400" />} {toast.msg}
+        <div role="status" className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-xl border border-line bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
+          <Check size={16} className="text-green-400" /> {toast}
         </div>
       )}
     </div>
@@ -997,7 +999,7 @@ function DepartureEditModal({ dep, onClose, onSaved }: { dep: DepartureRow; onCl
   });
   const set = (k: string, v: string) => setF((p) => ({ ...p, [k]: v }));
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useFormError();
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setErr(null);
@@ -1083,7 +1085,7 @@ function ReplyModal({ lead, onClose, onSent }: { lead: LeadRow; onClose: () => v
   const [subject, setSubject] = useState(`Re: ${lead.subject !== "—" ? lead.subject : "Your enquiry"}`);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useFormError();
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!body.trim()) { setErr("Message required."); return; }
@@ -1416,7 +1418,7 @@ function EntityModal({ type, treks, trekOptions, onSave, onClose }: {
   const [b, setB] = useState({ customer: "", trek: treks[0]?.title ?? "", date: "", pax: 1, amount: "", status: "pending_payment" });
   const [t, setT] = useState({ title: "", region: "Sahyadri", difficulty: "beginner", price: "", departures: 0, status: "draft" });
   const [d, setD] = useState({ trek_id: trekOptions[0]?.id ?? "", start_date: "", end_date: "", start_time: "", capacity: "30", price_override: "", status: "open" });
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useFormError();
   const [busy, setBusy] = useState(false);
 
   const titles = type === "booking" ? "Add booking" : type === "trek" ? "Add trek" : "New departure";

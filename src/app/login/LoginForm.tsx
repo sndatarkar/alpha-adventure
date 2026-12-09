@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -58,7 +59,7 @@ export default function LoginForm({
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
   const [notice, setNotice] = useState<string | null>(null);
   const NET_ERR = "Something went wrong. Please try again.";
 

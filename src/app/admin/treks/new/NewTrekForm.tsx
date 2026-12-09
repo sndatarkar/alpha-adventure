@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormError } from "@/lib/formErrors";
 import TrekAboutEditor from "../TrekAboutEditor";
 import ItineraryDayPicker from "@/app/admin/treks/ItineraryDayPicker";
 import ItineraryPhotoFields from "../ItineraryPhotoFields";
@@ -119,7 +120,7 @@ export default function NewTrekForm() {
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [itineraryUploads, setItineraryUploads] = useState(0);
   const onItineraryUpload = (uploading: boolean) => setItineraryUploads((count) => count + (uploading ? 1 : -1));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFormError();
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -325,7 +326,7 @@ export default function NewTrekForm() {
 
         {/* ── Center: form ── */}
         <main className="flex min-w-0 flex-col gap-5">
-          {error && <div ref={revealOnMount} role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
+          {error && <div ref={revealOnMount} className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
 
           <SectionCard id="s-basics" icon={<Sparkles size={16} />} title="Essentials"
             badge={<span className="rounded-full border border-line bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-gray-500">{basicsCount}/5</span>}>

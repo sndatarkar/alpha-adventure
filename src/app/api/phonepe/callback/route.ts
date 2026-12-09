@@ -35,7 +35,7 @@ async function notifySettled(admin: SupabaseClient, bookingId: string, outcome: 
   if (outcome === "deposit_paid")
     await sendDepositReceivedEmail({ ...base, balanceDue: b.balance_due, balanceDueDate: b.balance_due_date, boardingTotal: b.boarding_total });
   else
-    await sendBookingConfirmedEmail({ ...base, adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total });
+    await sendBookingConfirmedEmail({ ...base, adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, roomPricing: b.room_selection?.pricing, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total });
 }
 
 // PhonePe returns the user here (REDIRECT) and may also POST server-to-server.
