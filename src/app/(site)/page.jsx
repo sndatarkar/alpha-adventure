@@ -1,3 +1,4 @@
+import { cacheTemplatePhotos } from "@/lib/cachedPhoto";
 import fs from "fs";
 import path from "path";
 import { getHomeTreks, getTopTreks } from "@/lib/trekListing";
@@ -149,7 +150,7 @@ export default async function HomePage() {
   }
   return (
     <>
-      <div suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />
+      <div suppressHydrationWarning dangerouslySetInnerHTML={{ __html: cacheTemplatePhotos(html) }} />
       {/* Enhances the static hero search into a real typeahead over live treks. */}
       <HeroSearch />
     </>

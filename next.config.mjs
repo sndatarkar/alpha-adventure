@@ -57,7 +57,7 @@ const nextConfig = {
   // Supabase URLs and rendered by next/image in TrekCard/TourCard/TrekDetail,
   // which throws for an unlisted host - so allow exactly that bucket path.
   images: supabaseOrigin
-    ? { remotePatterns: [{ protocol: "https", hostname: new URL(supabaseOrigin).hostname, pathname: "/storage/v1/object/public/**" }] }
+    ? { minimumCacheTTL: 2592000, remotePatterns: [{ protocol: "https", hostname: new URL(supabaseOrigin).hostname, pathname: "/storage/v1/object/public/**" }] }
     : {},
   // `@/` alias defined here (not only in tsconfig) so it survives Next's
   // tsconfig auto-rewrites and works for both JS and TS files.

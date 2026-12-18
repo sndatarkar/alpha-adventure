@@ -1,3 +1,4 @@
+import { cachedPhoto, hostedPhoto } from "@/lib/cachedPhoto";
 import Link from "next/link";
 import { site } from "@/data/site";
 import { sectionOf, SECTION_META, canonicalPath } from "@/lib/sections";
@@ -170,7 +171,7 @@ export default async function TrekDetail({ trek }) {
                     dangerouslySetInnerHTML={{ __html: trekSectionHtml(d.description) }} />}
                   {d.image && <div className="mt-3.5 grid grid-cols-2 gap-4 [&>img:only-child]:col-span-2">
                     {readItineraryPhotos(d.image).map((photo, index) => (
-                      <img key={index} src={photo} alt={d.title} className="block h-28 w-full max-w-[460px] rounded-xl2 object-cover sm:h-[220px]" />
+                      <img key={index} loading="lazy" src={cachedPhoto(photo)} alt={d.title} className="block h-28 w-full max-w-[460px] rounded-xl2 object-cover sm:h-[220px]" />
                     ))}
                   </div>}
                 </>
@@ -253,7 +254,7 @@ export default async function TrekDetail({ trek }) {
             {trek.gallery.map((g, i) => (
               <div className="col-lg-4 col-md-6 col-6 gallery-item-col" key={i}>
                 <a className="gallery-item-card" data-fancybox="trek-gallery" href={g.image_url} data-caption={g.caption || ""} style={{ display: "block" }}>
-                  <img src={g.image_url} alt={g.caption || `Trek photo ${i + 1}`} className="gallery-img" />
+                  <img loading="lazy" src={cachedPhoto(g.image_url)} alt={g.caption || `Trek photo ${i + 1}`} className="gallery-img" />
                   <div className="gallery-item-hover"><i className="bi bi-eye" /></div>
                 </a>
               </div>
@@ -318,7 +319,7 @@ export default async function TrekDetail({ trek }) {
     <div className="trek-detail">
       {/* HERO BANNER — self-contained slider (hero image + gallery photos) */}
       <div className="breadcrumb-section two" id="section-hero-slider" style={{ position: "relative", minHeight: "80svh", display: "flex", alignItems: "center", overflow: "hidden" }}>
-        <TrekHeroSlider images={heroImages} title={trek.title} />
+        <TrekHeroSlider images={heroImages.map(hostedPhoto)} title={trek.title} />
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(180deg, rgba(17,15,15,.25) 0%, rgba(17,15,15,.72) 100%)" }} />
         <div className="banner-content-wrap" style={{ position: "relative", width: "100%", paddingTop: 80 }}>
           <div className="container">

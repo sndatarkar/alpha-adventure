@@ -1,3 +1,4 @@
+import { hostedPhoto } from "@/lib/cachedPhoto";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -9,7 +10,7 @@ export default function TourCard({ tour }) {
       <div className="package-img-wrap">
         <Link href={href} className="package-img relative block aspect-[4/3]">
           <Image
-            src={tour.image || "/assets/img/home2/destination-img1.jpg"}
+            src={hostedPhoto(tour.image) || "/assets/img/home2/destination-img1.jpg"}
             alt={tour.title}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

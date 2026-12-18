@@ -1,3 +1,4 @@
+import { cacheTemplatePhotos } from "@/lib/cachedPhoto";
 import fs from "fs";
 import path from "path";
 import TravelCalendarScripts from "@/components/TravelCalendarScripts";
@@ -86,7 +87,7 @@ export default async function TravelCalendarPage() {
     <>
       <div
         suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: cacheTemplatePhotos(html) }}
       />
       <TravelCalendarScripts initCode={calendarInit} />
     </>

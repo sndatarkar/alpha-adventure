@@ -1,5 +1,6 @@
 "use client";
 
+import { cacheTemplatePhotos } from "@/lib/cachedPhoto";
 import { useLayoutEffect, useRef } from "react";
 
 export default function ProgrammePageBody({ html }) {
@@ -20,5 +21,5 @@ export default function ProgrammePageBody({ html }) {
     return () => observer.disconnect();
   }, []);
 
-  return <div ref={body} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div ref={body} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: cacheTemplatePhotos(html) }} />;
 }

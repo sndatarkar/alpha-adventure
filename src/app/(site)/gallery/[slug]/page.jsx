@@ -1,3 +1,4 @@
+import { cacheTemplatePhotos } from "@/lib/cachedPhoto";
 import fs from "fs";
 import path from "path";
 import { notFound } from "next/navigation";
@@ -41,7 +42,7 @@ export default async function GalleryDetailPage(props) {
   const page = { slug: album.slug, title: album.title, hero: album.hero, heroAlt: album.hero_alt, seasons };
   return (
     <>
-      <div suppressHydrationWarning dangerouslySetInnerHTML={{ __html: galleryDetailHtml(page) }} />
+      <div suppressHydrationWarning dangerouslySetInnerHTML={{ __html: cacheTemplatePhotos(galleryDetailHtml(page)) }} />
       <GalleryDetailScripts initCode={galleryDetailInit} />
     </>
   );

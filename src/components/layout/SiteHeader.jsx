@@ -1,3 +1,4 @@
+import { cachedPhoto } from "@/lib/cachedPhoto";
 import fs from "fs";
 import path from "path";
 import { escapeHtml } from "@/lib/html";
@@ -34,7 +35,7 @@ function renderMenu(title, href, panels) {
           <div class="mega-dest-grid">${p.items.slice(0, 4).map((item) => {
             const image = item.image && /^(?:https:\/\/|\/(?![\/\\]))/i.test(item.image) ? item.image : fallbackImage;
             return `<a href="${escapeHtml(item.href)}" class="mega-dest-card">
-              <img loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="" class="mega-dest-thumb">
+              <img loading="lazy" decoding="async" src="${escapeHtml(cachedPhoto(image))}" alt="" class="mega-dest-thumb">
               <div class="mega-dest-info">
                 <span class="mega-dest-name">${escapeHtml(item.title)}</span>
                 ${item.location || item.duration ? `<span class="mega-dest-brief">${escapeHtml(item.location || item.duration)}</span>` : ""}

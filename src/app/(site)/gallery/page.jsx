@@ -1,3 +1,4 @@
+import { cachedPhoto } from "@/lib/cachedPhoto";
 import Link from "next/link";
 import PageHero from "@/components/layout/PageHero";
 import { getGalleryAlbums } from "@/lib/galleryListing";
@@ -50,7 +51,7 @@ export default async function GalleryPage() {
                     className={`group relative overflow-hidden rounded-2xl ${span}`}
                   >
                     <img
-                      src={a.hero || "/assets/img/home2/gallery-img1-big.jpg"}
+                      src={cachedPhoto(a.hero) || "/assets/img/home2/gallery-img1-big.jpg"}
                       alt={a.hero_alt || a.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />

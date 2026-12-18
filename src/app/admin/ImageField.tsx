@@ -5,6 +5,27 @@ import { useId, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Upload } from "lucide-react";
 import { createImageUpload } from "./upload/actions";
 
+async function compressPhoto(file: File) {
+  if (file.size < 300_000 || file.size > 5 * 1024 * 1024 ||
+      !["image/jpeg", "image/png"].includes(file.type) || typeof createImageBitmap !== "function") return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/webp", 0.8));
+    return blob?.type === "image/webp" && blob.size < file.size
+      ? new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: blob.type })
+      : file;
+  } finally {
+    bitmap.close();
+  }
+}
+
 // PUT the file straight to Supabase Storage with real progress + a timeout.
 function putWithProgress(url: string, file: File, onProgress: (pct: number) => void) {
   return new Promise<void>((resolve, reject) => {
@@ -53,7 +74,7 @@ export default function ImageField({
   const [err, setErr] = useFormError();
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    let file = e.target.files?.[0];
     e.target.value = ""; // allow re-selecting the same file
     if (!file) return;
     setErr(null);
@@ -63,6 +84,7 @@ export default function ImageField({
     setStatus("Preparing…");
     try {
       if (itineraryPdf && await file.slice(0, 5).text() !== "%PDF-") throw new Error("Choose a valid PDF file.");
+      if (!itineraryPdf) file = await compressPhoto(file);
       const r = await createImageUpload({ type: file.type, size: file.size, folder, kind: itineraryPdf ? "itinerary" : undefined });
       if (!r.ok) throw new Error(r.error);
       setStatus(`Uploading ${file.name}`);

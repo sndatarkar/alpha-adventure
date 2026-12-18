@@ -1,3 +1,4 @@
+import { cacheTemplatePhotos } from "@/lib/cachedPhoto";
 import fs from "fs";
 import path from "path";
 import ShopScripts from "@/components/ShopScripts";
@@ -17,7 +18,7 @@ export default async function ShopPage() {
     <>
       <div
         suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: shopHtml }}
+        dangerouslySetInnerHTML={{ __html: cacheTemplatePhotos(shopHtml) }}
       />
       <ShopScripts initCode={shopInit} />
     </>

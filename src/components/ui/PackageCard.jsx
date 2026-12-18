@@ -1,3 +1,4 @@
+import { cachedPhoto } from "@/lib/cachedPhoto";
 import Link from "next/link";
 
 // Trek card matching the homepage "Popular" slider card (.package-card from the
@@ -11,7 +12,7 @@ export default function PackageCard({ trek }) {
     <div className="package-card">
       <div className="package-img-wrap">
         <Link href={href} className="package-img">
-          <img src={trek.image || FALLBACK} alt={trek.title} />
+          <img src={cachedPhoto(trek.image) || FALLBACK} alt={trek.title} />
         </Link>
         {trek.badge && (
           <div className="batch"><span>{trek.badge}</span></div>
