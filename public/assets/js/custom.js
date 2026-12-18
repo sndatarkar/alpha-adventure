@@ -1471,7 +1471,7 @@
   });
 
   // niceSelect
-  if ($("select").length) {
+  if (typeof $.fn.niceSelect === "function" && $("select").length) {
     $("select").niceSelect();
   }
 

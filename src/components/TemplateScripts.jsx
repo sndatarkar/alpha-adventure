@@ -18,7 +18,7 @@ const TEMPLATE_JS = [
   "ScrollTrigger.min.js",
   "jquery.fancybox.min.js",
   "select-dropdown.js",
-  "custom.js?v=1786605967",
+  "custom.js?v=1786605968",
   "search-bar.js?v=1786605967",
 ];
 
