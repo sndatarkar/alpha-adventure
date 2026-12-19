@@ -8,7 +8,7 @@ import { emailSchema, passwordSchema, nameSchema, passwordDisallowsIdentity } fr
 import { createDraftBooking, linkAndFinalize, confirmMockPayment, createPhonePePayment } from "@/domain/booking/service";
 import { resolveCharge, type Charge, type DepositConfig } from "@/domain/booking/pricing";
 import { phonePeInitiate, REDIRECT_BASE } from "@/lib/payment/phonepe";
-import { paymentProvider } from "@/lib/payment/provider";
+import { paymentProvider, localMockInstallments } from "@/lib/payment/provider";
 import { startRazorpayCheckout, verifyAndSettleCheckout, type CheckoutOrder } from "@/domain/booking/razorpayPayment";
 import { sendBookingPendingEmail, sendBookingConfirmedEmail } from "@/lib/email";
 import { sendVerifyEmail } from "@/lib/verifyEmail";
@@ -257,10 +257,10 @@ export async function startPayment(
     }
   }
   if (provider === "mock") {
-    // ponytail: mock is the dev-only fallback and confirms the FULL total via
-    // confirm_mock_payment (0019); it ignores deposit mode. The real gateways
-    // (razorpay/phonepe) carry the deposit slice. Add a mock-deposit RPC only if
-    // deposits ever need exercising without a live gateway.
+    if (mode === "deposit") {
+      if (charge.kind !== "deposit") return { ok: false, error: "Deposit terms changed. Refresh before paying." };
+      return settleLocalInstallment(admin, bookingId, "deposit", charge.amount);
+    }
     const r = await confirmMockAndNotify(admin, bookingId, b.contact_email);
     return r.ok ? { ok: true, reference: r.reference } : r;
   }
@@ -273,6 +273,18 @@ export async function startPayment(
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
+}
+
+async function settleLocalInstallment(
+  admin: ReturnType<typeof createAdminClient>, bookingId: string,
+  kind: "deposit" | "balance", amount: number,
+): Promise<Result<{ reference: string }>> {
+  if (!localMockInstallments()) return { ok: false, error: "Mock installments require the local test database." };
+  const { data, error } = await admin.rpc("local_mock_installment", {
+    _booking: bookingId, _kind: kind, _amount: amount,
+  });
+  if (error || !data) return { ok: false, error: "Test payment could not be verified. Check your booking before retrying." };
+  return { ok: true, reference: data };
 }
 
 // ── 4. Mock payment (test mode) -> confirmed. Authorised via the signed-in user.
@@ -405,9 +417,7 @@ export async function startBalancePayment(
     }
   }
   if (provider === "mock") {
-    // ponytail: mock (confirm_mock_payment) only confirms the FULL total from
-    // pending_payment; it can't settle a balance slice. Balance needs a live gateway.
-    return { ok: false, error: "Balance payment isn't available in test mode." };
+    return settleLocalInstallment(admin, b.id, "balance", charge.amount);
   }
   try {
     const { merchantTransactionId, amountPaise } = await createPhonePePayment(admin, b.id, charge);

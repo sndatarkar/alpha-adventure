@@ -1,6 +1,7 @@
 "use client";
 
 import { notifyError, useFormError } from "@/lib/formErrors";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { startBalancePayment, verifyBalancePayment } from "../../book/actions";
 import type { CheckoutOrder } from "@/domain/booking/razorpayPayment";
@@ -50,6 +51,9 @@ export default function PayBalance({
     if (paymentNotice && paymentNotice !== "pending") notifyError(noticeText(paymentNotice, "balance"));
   }, [paymentNotice]);
   const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [done]);
 
   // Back from PhonePe's hosted page can restore this page frozen on "Starting…";
   // mirror Razorpay's ondismiss so it's retryable, never a dead end.
@@ -73,7 +77,8 @@ export default function PayBalance({
       if (r.ok && r.razorpay) return openRazorpay(r.razorpay); // modal owns busy from here
       setBusy(false);
       if (!r.ok) return setError(r.error);
-      setDone(true); // shouldn't happen (balance always routes to a gateway), but be safe
+      if (r.reference !== reference) return setError("Payment could not be verified. Check your booking before retrying.");
+      setDone(true);
     } catch {
       setBusy(false);
       setError("We couldn't start the payment. Please try again.");
@@ -127,14 +132,15 @@ export default function PayBalance({
     rzp.open();
   }
 
-  const card = "mx-auto max-w-md bg-white rounded-2xl shadow-sm border border-[#ece6e1] p-7 my-10";
+  const card = "mx-auto max-w-md bg-white rounded-2xl shadow-sm border border-[#ece6e1] p-4 sm:p-7 my-6 break-words";
 
   if (done)
     return (
       <div className="container-px">
         <div className={card}>
           <h1 className="text-2xl font-bold text-ink mb-3">Balance paid — you&apos;re confirmed!</h1>
-          <p className="text-[#6b6460]">Your booking <strong>{reference}</strong> for {trekTitle} is now fully paid and confirmed — we received your balance of <strong>{rupees(balanceDue)}</strong>. A confirmation email is on its way.</p>
+          <p className="text-[#6b6460]">Your booking <strong className="whitespace-nowrap">{reference}</strong> for {trekTitle} is now fully paid and confirmed — we received your balance of <strong>{rupees(balanceDue)}</strong>. {payMode.provider === "mock" ? "Test payment only. No money was charged." : "A confirmation email is on its way."}</p>
+          <Link className="btn-primary mt-5 w-full justify-center" href="/user-dashboard?tab=bookings">View my bookings</Link>
         </div>
       </div>
     );
@@ -160,9 +166,9 @@ export default function PayBalance({
         <p className="text-[#6b6460] mb-5">Complete the remaining payment to confirm your seats.</p>
 
         <dl className="rounded-xl bg-[#faf7f4] border border-[#ece6e1] p-4 mb-5 text-sm">
-          <div className="flex justify-between py-1"><dt className="text-[#6b6460]">Trek</dt><dd className="font-semibold text-ink">{trekTitle}</dd></div>
-          <div className="flex justify-between py-1"><dt className="text-[#6b6460]">Reference</dt><dd className="font-semibold text-ink">{reference}</dd></div>
-          {balanceDueDate && <div className="flex justify-between py-1"><dt className="text-[#6b6460]">Pay by</dt><dd className="font-semibold text-ink">{fmtDate(balanceDueDate)}</dd></div>}
+          <div className="flex justify-between gap-3 py-1"><dt className="text-[#6b6460]">Trek</dt><dd className="font-semibold text-right text-ink">{trekTitle}</dd></div>
+          <div className="flex flex-wrap justify-between gap-x-2 py-1"><dt className="text-[#6b6460]">Reference</dt><dd className="whitespace-nowrap font-semibold text-right text-ink">{reference}</dd></div>
+          {balanceDueDate && <div className="flex justify-between gap-3 py-1"><dt className="text-[#6b6460]">Pay by</dt><dd className="font-semibold text-right text-ink">{fmtDate(balanceDueDate)}</dd></div>}
           <div className="flex justify-between py-2 mt-1 border-t border-[#ece6e1]"><dt className="font-bold text-ink">Balance due</dt><dd className="font-bold text-primary">{rupees(balanceDue)}</dd></div>
         </dl>
 
@@ -175,7 +181,7 @@ export default function PayBalance({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="w-full rounded-lg border border-[#ece6e1] px-3 py-2.5 mb-2 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="w-full text-base rounded-lg border border-[#ece6e1] px-3 py-2.5 mb-2 focus:outline-none focus:ring-2 focus:ring-primary/40"
         />
         <p className="text-xs text-[#6b6460] mb-4">We use this to confirm it&apos;s your booking.</p>
 
@@ -186,7 +192,7 @@ export default function PayBalance({
           type="button"
           onClick={pay}
           disabled={busy || verifying}
-          className="btn-primary w-full justify-center disabled:opacity-60"
+          className="btn-primary min-h-12 w-full justify-center disabled:opacity-60"
         >
           {verifying ? "Confirming…" : busy ? "Starting…" : `Pay balance ${rupees(balanceDue)}`}
         </button>

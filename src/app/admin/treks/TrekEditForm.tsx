@@ -103,7 +103,7 @@ const SECTIONS = [
   { id: "s-itin", label: "Itinerary" },
   { id: "s-pkg", label: "Packages" },
   { id: "s-boarding", label: "Boarding" },
-  { id: "s-trip-cost", label: "Trip cost & add-ons" },
+  { id: "s-trip-cost", label: "Room sharing & add-ons" },
   { id: "s-deposit", label: "Deposit" },
   { id: "s-faq", label: "FAQs" },
   { id: "s-gallery", label: "Gallery" },
@@ -334,7 +334,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
               <label className="flex items-start gap-2 text-sm text-gray-600">
                 <input className="mt-1" type="checkbox" checked={useBasePriceForDepartures}
                   onChange={(event) => setApplyBasePrice(event.target.checked)} />
-                <span>Replace custom prices on upcoming departures with this base price. Edit room-sharing rates under Trip cost and add-ons.</span>
+                <span>Replace custom prices on upcoming departures with this base price. Edit room-sharing rates under Room sharing and add-ons.</span>
               </label>
               <div>
                 <span className="mb-2 block text-xs font-semibold text-ink">Difficulty</span>
@@ -464,7 +464,7 @@ export default function TrekEditForm({ initial }: { initial: TrekEditInitial }) 
             <BoardingEditor rows={boarding} setRows={setBoarding} disclaimer={boardingDisclaimer} setDisclaimer={setBoardingDisclaimer} />
           </SectionCard>
 
-          <SectionCard id="s-trip-cost" icon={<Wallet size={16} />} title="Trip cost and add-ons" optional>
+          <SectionCard id="s-trip-cost" icon={<Wallet size={16} />} title="Room sharing and add-ons" optional>
             {initial.tripCost ? <TripCostEditor slug={initial.slug} initial={initial.tripCost} /> : (
               <p role="alert" className="text-sm text-red-700">Trip pricing could not be loaded. Apply the trip cost migration or reload to try again.</p>
             )}

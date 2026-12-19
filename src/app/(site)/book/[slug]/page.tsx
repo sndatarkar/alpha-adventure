@@ -5,7 +5,7 @@ import { istToday } from "@/lib/date";
 import { readTripCost, type StoredTripCost } from "@/lib/tripCost";
 import BookingFlow from "./BookingFlow";
 import { parseNotice } from "@/domain/booking/paymentNotice";
-import { paymentProvider } from "@/lib/payment/provider";
+import { paymentProvider, localMockInstallments } from "@/lib/payment/provider";
 import { razorpayKeyId } from "@/lib/payment/razorpay";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +56,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
         slug: trek.slug,
         title: trek.title,
         summary: trek.summary,
-        base_price: trek.base_price ?? 0,
+        base_price: trek.base_price,
         child_price: trek.child_price ?? null,
         place: trek.location || trek.state || "India",
         deposit_type: (trek.deposit_type ?? "none") as "none" | "percent" | "flat",
@@ -79,5 +79,5 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
 // What the pay step tells the customer. Test mode = mock, or Razorpay test keys.
 function payModeNow() {
   const provider = paymentProvider();
-  return { provider, testMode: provider === "mock" || (provider === "razorpay" && razorpayKeyId().startsWith("rzp_test_")) };
+  return { provider, mockInstallments: localMockInstallments(), testMode: provider === "mock" || (provider === "razorpay" && razorpayKeyId().startsWith("rzp_test_")) };
 }

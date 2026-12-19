@@ -9,7 +9,6 @@ import TrekCard from "@/components/ui/TrekCard";
 import DownloadItinerary from "./DownloadItinerary";
 import TrekHeroSlider from "./TrekHeroSlider";
 import { RoutePricingCard } from "./RoutePricingCards";
-import TripCostTable from "./TripCostTable";
 import TrekCallbackCard from "./TrekCallbackCard";
 import NotToMissSlider from "./NotToMissSlider";
 import { getTrekReviews } from "@/lib/reviews";
@@ -230,13 +229,6 @@ export default async function TrekDetail({ trek }) {
           </div>
         </div>
       ),
-    });
-  }
-  if (Object.values(trek.tripCost.rates).some((rate) => rate.selling != null)) {
-    sections.push({
-      id: "trip-cost",
-      label: "Trip Cost",
-      node: <TripCostTable cost={trek.tripCost} />,
     });
   }
   if (trek.gallery.length > 0) {

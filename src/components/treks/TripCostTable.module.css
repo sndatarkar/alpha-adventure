@@ -1,0 +1,13 @@
+.pricing { overflow-x: auto; color: #171717; }
+.pricing table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.pricing th, .pricing td { padding: 20px 8px; border: 2px solid #191919; text-align: center; vertical-align: middle; font-size: 16px; line-height: 1.4; }
+.pricing thead th { color: white; background: #ed7926; font-weight: 750; text-transform: capitalize; font-size: 18px; }
+.pricing th:first-child { width: 40%; }
+.pricing tbody th { font-weight: 500; }
+.pricing strong { display: block; font-size: .9em; }
+@media (max-width: 600px) {
+  .pricing th, .pricing td, .pricing thead th { padding: 12px 4px; font-size: 13px; }
+  .pricing thead th { padding-inline: 8px; }
+  .pricing td span { display: block; font-size: 12px; }
+  .pricing table:has(th:nth-child(4)) { min-width: 430px; }
+}

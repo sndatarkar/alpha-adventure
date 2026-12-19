@@ -43,7 +43,7 @@ export const tripCostInput = z.object({
 
 export type TripCostForm = z.input<typeof tripCostInput>;
 export type TripCost = Pick<z.output<typeof tripCostInput>, "rates" | "notes">;
-export type StoredTripCost = { rates?: TripCost["rates"]; notes?: string; rows?: Partial<Record<RoomType, number | null>>[] };
+export type StoredTripCost = { rates?: TripCost["rates"]; notes?: string; rows?: (Partial<Record<RoomType, number | null>> & { route?: string; note?: string })[] };
 
 export function readTripCost(cost?: StoredTripCost | null): TripCost {
   const legacy = cost?.rows?.[0];

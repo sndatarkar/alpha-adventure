@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const PAID = new Set(["confirmed", "deposit_paid", "completed"]);
 
-export default async function UserDashboardPage() {
+export default async function UserDashboardPage({ searchParams }) {
   const supabase = createClient(await cookies());
   const {
     data: { user },
@@ -44,6 +44,7 @@ export default async function UserDashboardPage() {
 
   return (
     <Dashboard
+      initialTab={(await searchParams)?.tab === "bookings" ? "bookings" : "overview"}
       email={user.email}
       profile={profile ?? {}}
       bookings={rows}

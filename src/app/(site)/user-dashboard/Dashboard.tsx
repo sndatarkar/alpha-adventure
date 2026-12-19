@@ -55,6 +55,7 @@ const NAV = [
 type Booking = { id: string; reference: string; trek_title: string | null; departure_date: string | null; status: string; adults: number | null; children: number | null; grand_total: number | null; balance_due?: number | null; balance_due_date?: string | null; trek_id?: string | null; created_at: string };
 type ReviewEntry = { rating: number; title: string; body: string; status: string };
 type Props = {
+  initialTab?: "overview" | "bookings";
   email?: string;
   profile: Record<string, any>;
   bookings: Booking[];
@@ -74,9 +75,9 @@ function canReview(b: Booking, today: string): boolean {
   return !!b.departure_date && b.departure_date < today;
 }
 
-export default function Dashboard({ email, profile, bookings, payments, stats, reviewsByBooking = {}, today = "", emailVerified = true }: Props) {
+export default function Dashboard({ initialTab = "overview", email, profile, bookings, payments, stats, reviewsByBooking = {}, today = "", emailVerified = true }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState<string>(initialTab);
   const [detail, setDetail] = useState<Booking | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -219,26 +220,46 @@ function Bookings({ bookings, onOpen }: { bookings: Booking[]; onOpen: (b: Booki
 
 function BookingsTable({ bookings, onOpen }: { bookings: Booking[]; onOpen: (b: Booking) => void }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead>Trek</TableHead><TableHead>Departure</TableHead><TableHead>Travellers</TableHead>
-          <TableHead>Amount</TableHead><TableHead>Status</TableHead><TableHead></TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {bookings.map((b) => (
-          <TableRow key={b.id} className="cursor-pointer" onClick={() => onOpen(b)}>
-            <TableCell className="font-medium text-ink">{b.trek_title ?? "Trek"}</TableCell>
-            <TableCell>{fmtDate(b.departure_date)}</TableCell>
-            <TableCell>{(b.adults ?? 0) + (b.children ?? 0)}</TableCell>
-            <TableCell className="font-semibold text-ink">{rupees(b.grand_total)}</TableCell>
-            <TableCell><StatusBadge s={b.status} /></TableCell>
-            <TableCell className="text-right text-primary"><ChevronRight size={16} className="inline" /></TableCell>
-          </TableRow>
+    <>
+      <div className="divide-y divide-line md:hidden">
+        {bookings.map(b => (
+          <button key={b.id} type="button" onClick={() => onOpen(b)} className="block w-full space-y-2 p-4 text-left text-ink">
+            <span className="flex items-center justify-between gap-2">
+              <strong className="break-words">{b.trek_title ?? "Trek"}</strong>
+              <ChevronRight size={18} className="shrink-0 text-primary" />
+            </span>
+            <span className="block text-sm text-gray-600">{fmtDate(b.departure_date)} · {(b.adults ?? 0) + (b.children ?? 0)} {((b.adults ?? 0) + (b.children ?? 0)) === 1 ? "guest" : "guests"}</span>
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <StatusBadge s={b.status} />
+              <strong>{rupees(b.grand_total)}</strong>
+            </span>
+            <span className="block text-xs text-gray-500">Ref {b.reference}</span>
+          </button>
         ))}
-      </TableBody>
-    </Table>
+      </div>
+      <div className="hidden md:block">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Trek</TableHead><TableHead>Departure</TableHead><TableHead>Travellers</TableHead>
+              <TableHead>Amount</TableHead><TableHead>Status</TableHead><TableHead></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {bookings.map((b) => (
+              <TableRow key={b.id} className="cursor-pointer" onClick={() => onOpen(b)}>
+                <TableCell className="font-medium text-ink">{b.trek_title ?? "Trek"}<span className="block text-xs text-gray-500">{b.reference}</span></TableCell>
+                <TableCell>{fmtDate(b.departure_date)}</TableCell>
+                <TableCell>{(b.adults ?? 0) + (b.children ?? 0)}</TableCell>
+                <TableCell className="font-semibold text-ink">{rupees(b.grand_total)}</TableCell>
+                <TableCell><StatusBadge s={b.status} /></TableCell>
+                <TableCell className="text-right text-primary"><ChevronRight size={16} className="inline" /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }
 
@@ -419,8 +440,8 @@ function BookingDetail({ booking, existing, canReview, onClose, onSaved }: { boo
               Balance due: <strong>{rupees(booking.balance_due)}</strong>
               {booking.balance_due_date && <> by {fmtDate(booking.balance_due_date)}</>}
             </div>
-            <Link href={`/pay-balance/${booking.reference}`}>
-              <Button size="sm" className="mt-2">Pay balance {rupees(booking.balance_due)}</Button>
+            <Link className="btn-primary mt-2 flex min-h-12 w-full items-center justify-center" href={`/pay-balance/${booking.reference}`}>
+              Pay balance {rupees(booking.balance_due)}
             </Link>
           </div>
         )}

@@ -1,7 +1,6 @@
 import { cache } from "react";
 import { publicClient, abs, SITE_URL } from "@/lib/seo";
 import { canonicalPath } from "@/lib/sections";
-import { readTripCost, type StoredTripCost } from "@/lib/tripCost";
 import { trekAboutText } from "@/lib/trekAbout";
 
 // Public read of a trek + all detail sections. Anon key + RLS (published,
@@ -76,7 +75,7 @@ export const getTrekBySlug = cache(async (slug: string) => {
   const baseDayCols = "day_no,title,description,image";
   const extraDayCols = ",trek_distance,trek_duration,drive_distance,drive_duration,altitude_gain,altitude_loss,meals";
   const postCols = "slug,title,excerpt,published_at";
-  const [itinerary, inclusions, exclusions, packages, gallery, faqs, relevant, linkedPosts, heroSlides, tripCost] =
+  const [itinerary, inclusions, exclusions, packages, gallery, faqs, relevant, linkedPosts, heroSlides] =
     await Promise.all([
       supabase
         .from("itinerary_days")
@@ -106,7 +105,6 @@ export const getTrekBySlug = cache(async (slug: string) => {
         .order("published_at", { ascending: false })
         .limit(3),
       supabase.from("treks").select("hero_slides").eq("id", trek.id).maybeSingle(),
-      supabase.from("treks").select("trip_cost").eq("id", trek.id).maybeSingle(),
     ]);
 
   // Blog: posts linked to this trek, else the latest published stories.
@@ -136,7 +134,6 @@ export const getTrekBySlug = cache(async (slug: string) => {
 
   return {
     ...trek,
-    tripCost: readTripCost(tripCost.data?.trip_cost as StoredTripCost | null),
     hero_slides: (heroSlides.data?.hero_slides ?? null) as string[] | null,
     itinerary: dayRows ?? [],
     inclusions: (inclusions.data ?? []).map((r) => r.text),
