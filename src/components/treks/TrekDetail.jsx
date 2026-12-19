@@ -235,7 +235,7 @@ export default async function TrekDetail({ trek }) {
   if (Object.values(trek.tripCost.rates).some((rate) => rate.selling != null)) {
     sections.push({
       id: "trip-cost",
-      label: "Room sharing",
+      label: "Trip Cost",
       node: <TripCostTable cost={trek.tripCost} />,
     });
   }
