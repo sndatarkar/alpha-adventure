@@ -37,7 +37,29 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
 
   return (
     <fieldset disabled={saving} className="min-w-0 space-y-4">
-      <p className="text-sm text-gray-600">Enter prices per person in rupees. Checkout uses the discounted price when provided.</p>
+      <RoomRateFields value={value} setValue={setValue} />
+      <div className="space-y-2 border-t border-line pt-4">
+        <h3 className="text-sm font-bold text-ink">Optional add-ons</h3>
+        <p className="text-sm text-gray-600">Guests can select these at checkout. Prices apply per traveller.</p>
+        {value.addons.map((addon, index) => (
+          <div key={index} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2">
+            <input className={inputClass} aria-label={`Add-on ${index + 1} name`} placeholder="Add-on name" value={addon.name} onChange={(event) => updateAddon(index, { name: event.target.value })} />
+            <input className={inputClass} inputMode="decimal" aria-label={`Add-on ${index + 1} price in rupees`} placeholder="Price (₹)" value={addon.price} onChange={(event) => updateAddon(index, { price: event.target.value })} />
+            <Button type="button" variant="secondary" size="sm" aria-label={`Remove add-on ${index + 1}`} onClick={() => setValue({ ...value, addons: value.addons.filter((_, i) => i !== index) })}>Remove</Button>
+          </div>
+        ))}
+        <Button type="button" variant="secondary" size="sm" disabled={value.addons.length >= 20} onClick={() => setValue({ ...value, addons: [...value.addons, { name: "", price: "" }] })}>Add optional add-on</Button>
+      </div>
+      <Button type="button" onClick={save}>{saving ? "Saving…" : "Save room sharing and add-ons"}</Button>
+      {message && <p role={message.error ? undefined : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-green-700"}>{message.text}</p>}
+    </fieldset>
+  );
+}
+
+export function RoomRateFields({ value, setValue }: { value: TripCostForm; setValue: (next: TripCostForm) => void }) {
+  return (
+    <>
+      <p className="text-sm text-gray-600">Enter the extra charge per traveller in rupees. Leave unavailable room types blank. Enter 0 for an included option. A discount replaces the selling price.</p>
       <div className="overflow-x-auto rounded-lg border border-line">
         <table className="w-full min-w-[360px] text-left text-sm">
           <thead className="bg-page"><tr>
@@ -67,20 +89,6 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
         <span>Pricing notes</span>
         <textarea className={inputClass} rows={3} value={value.notes} onChange={(event) => setValue({ ...value, notes: event.target.value })} />
       </label>
-      <div className="space-y-2 border-t border-line pt-4">
-        <h3 className="text-sm font-bold text-ink">Optional add-ons</h3>
-        <p className="text-sm text-gray-600">Guests can select these at checkout. Prices apply per traveller.</p>
-        {value.addons.map((addon, index) => (
-          <div key={index} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2">
-            <input className={inputClass} aria-label={`Add-on ${index + 1} name`} placeholder="Add-on name" value={addon.name} onChange={(event) => updateAddon(index, { name: event.target.value })} />
-            <input className={inputClass} inputMode="decimal" aria-label={`Add-on ${index + 1} price in rupees`} placeholder="Price (₹)" value={addon.price} onChange={(event) => updateAddon(index, { price: event.target.value })} />
-            <Button type="button" variant="secondary" size="sm" aria-label={`Remove add-on ${index + 1}`} onClick={() => setValue({ ...value, addons: value.addons.filter((_, i) => i !== index) })}>Remove</Button>
-          </div>
-        ))}
-        <Button type="button" variant="secondary" size="sm" disabled={value.addons.length >= 20} onClick={() => setValue({ ...value, addons: [...value.addons, { name: "", price: "" }] })}>Add optional add-on</Button>
-      </div>
-      <Button type="button" onClick={save}>{saving ? "Saving…" : "Save trip cost and add-ons"}</Button>
-      {message && <p role={message.error ? undefined : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-green-700"}>{message.text}</p>}
-    </fieldset>
+    </>
   );
 }

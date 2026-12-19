@@ -6,6 +6,7 @@ import { revalidatePublicTrek } from "@/lib/revalidateTrek";
 import { z } from "zod";
 import { requireAdmin } from "@/app/admin/data";
 import { boardingListSchema, reconcileBoarding } from "../boarding";
+import { tripCostInput } from "@/lib/tripCost";
 import { depositFields, refineDeposit, depositColumns } from "../deposit";
 
 const slugRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -38,6 +39,7 @@ const trekSchema = z.object({
   overview: z.string().trim().min(1, "Overview required"),
   hero_image: z.string().trim().min(1, "Hero image required"),
   base_price: rupees,
+  tripCost: tripCostInput.optional(),
   difficulty: z.enum(["beginner", "moderate", "difficult"]).nullable(),
   status: z.enum(["draft", "published"]).default("draft"),
   // listing membership
@@ -122,6 +124,9 @@ export async function createTrek(raw: unknown): Promise<Result> {
       overview: t.overview,
       hero_image: t.hero_image,
       base_price: toPaise(t.base_price),
+      ...(t.tripCost && (t.tripCost.notes || Object.values(t.tripCost.rates).some(rate => rate.selling !== null))
+        ? { trip_cost: { rates: t.tripCost.rates, notes: t.tripCost.notes } }
+        : {}),
       difficulty: t.difficulty,
       status: t.status,
       published_at: t.status === "published" ? new Date().toISOString() : null,

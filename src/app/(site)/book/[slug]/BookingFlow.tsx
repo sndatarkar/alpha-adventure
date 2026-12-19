@@ -311,6 +311,32 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const stateOf = (i: number) => (step === i ? "active" : i < step ? "done" : "todo");
   const doneSub = (i: number) => [departure ? shortLabel(departure) : "", boarding?.name ?? "", `${pax} ${pax > 1 ? "people" : "person"}`, "", ""][i] || "";
 
+  const roomPicker = hasRoomRates && (
+    <fieldset className="mb-5 min-w-0">
+      <legend className="bk-lead">Room sharing</legend>
+      <p className="bk-tiny">Added to the trek cost, per traveller.</p>
+      <div className="bk-room-list">
+        {ROOM_TYPES.map(({ key, label }) => {
+          const rate = tripCost.rates[key].discounted ?? tripCost.rates[key].selling;
+          if (rate == null) return null;
+          return (
+            <div className="bk-room-row" key={key}>
+              <span className="bk-lead">{label}</span>
+              <span className="bk-price">{rupees(rate)} <span className="bk-tiny">/ person</span></span>
+              <div className="bk-stepc">
+                <button type="button" aria-label={`Remove traveller from ${label}`} disabled={!roomCounts[key]} onClick={() => changeRoomCount(key, -1)}>−</button>
+                <span className="bk-n">{roomCounts[key]}</span>
+                <button type="button" aria-label={`Add traveller to ${label}`} disabled={roomTravellers >= pax} onClick={() => changeRoomCount(key, 1)}>+</button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="bk-tiny" aria-live="polite">{roomTravellers} of {pax} travellers assigned</p>
+      {tripCost.notes && <p className="bk-tiny whitespace-pre-line">{tripCost.notes}</p>}
+    </fieldset>
+  );
+
   return (
     <div className="bk-root">
       <div className="bk-wrap">
@@ -337,7 +363,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
             <div className="bk-node" key={s.key} data-on={stateOf(i)}>
               <div className="bk-circle">{i < step ? "✓" : stepNo(i)}</div>
               <div className="bk-lbl">{s.key}</div>
-              <div className="bk-nsub">{i < step && doneSub(i) ? doneSub(i) : s.sub}</div>
+              <div className="bk-nsub">{i < step && doneSub(i) ? doneSub(i) : i === 2 && hasRoomRates ? "Room sharing" : s.sub}</div>
             </div>
           ))}
         </div>
@@ -383,6 +409,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
                   <div className="bk-m"><div className="bk-lead">Children</div><div className="bk-tiny">Age 5–12 · {rupees(childUnit)} each</div></div>
                   <div className="bk-stepc"><button onClick={() => setPaxCount("children", children - 1)} aria-label="Remove child">−</button><span className="bk-n">{children}</span><button onClick={() => setPaxCount("children", children + 1)} disabled={pax >= seatsLeft} aria-label="Add child">+</button></div></div>
                 <div className="bk-note"><InfoIcon /> Infants below 5 years can join for free.</div>
+                {roomPicker}
                 <Foot back={{ onClick: () => go(hasB ? 1 : 0) }} next={{ label: "Continue", onClick: () => { setTIndex(0); go(3); } }} />
               </Panel>
             )}
@@ -401,36 +428,12 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
             )}
 
             {step === 4 && (
-              <Panel eyebrow={`Step ${stepNo(4)} of ${stepTotal}`} title="Extras" desc="Review trek prices and choose any optional add-ons.">
+              <Panel eyebrow={`Step ${stepNo(4)} of ${stepTotal}`} title={hasRoomRates ? "Room sharing and extras" : "Extras"} desc="Review trek prices and choose any optional add-ons.">
                 <section className="mb-5" aria-labelledby="checkout-trek-cost">
                   <h3 id="checkout-trek-cost" className="bk-lead">Trek cost</h3>
                   <p className="bk-tiny">Adults {rupees(adultUnit)} per person{children > 0 && ` · Children ${rupees(childUnit)} per person`}</p>
                 </section>
-                {hasRoomRates && (
-                  <fieldset className="mb-5 min-w-0">
-                    <legend className="bk-lead">Room sharing</legend>
-                    <p className="bk-tiny">Added to the trek cost, per traveller.</p>
-                        <div className="bk-room-list">
-                          {ROOM_TYPES.map(({ key, label }) => {
-                            const rate = tripCost.rates[key].discounted ?? tripCost.rates[key].selling;
-                            if (rate == null) return null;
-                            return (
-                              <div className="bk-room-row" key={key}>
-                                <span className="bk-lead">{label}</span>
-                                <span className="bk-price">{rupees(rate)} <span className="bk-tiny">/ person</span></span>
-                                <div className="bk-stepc">
-                                  <button type="button" aria-label={`Remove traveller from ${label}`} disabled={!roomCounts[key]} onClick={() => changeRoomCount(key, -1)}>−</button>
-                                  <span className="bk-n">{roomCounts[key]}</span>
-                                  <button type="button" aria-label={`Add traveller to ${label}`} disabled={roomTravellers >= pax} onClick={() => changeRoomCount(key, 1)}>+</button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        <p className="bk-tiny" aria-live="polite">{roomTravellers} of {pax} travellers assigned</p>
-                    {tripCost.notes && <p className="bk-tiny whitespace-pre-line">{tripCost.notes}</p>}
-                  </fieldset>
-                )}
+                {roomPicker}
                 <h3 className="bk-lead">Optional add-ons</h3>
                 {addons.length === 0 && <p className="bk-tiny">No add-ons for this trek.</p>}
                 {addons.map((a) => (
