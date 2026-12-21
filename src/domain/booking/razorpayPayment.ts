@@ -28,7 +28,7 @@ export type CheckoutOrder = {
 
 // The slice to charge. Defaults to the full grand_total so existing callers are
 // unchanged; the deposit path passes { amount, kind }.
-export type ChargeInput = { amount?: number; kind?: "full" | "deposit" | "balance" };
+export type ChargeInput = { coins?: number; amount?: number; kind?: "full" | "deposit" | "balance" };
 
 // Create a Razorpay order for a held booking + the matching pending payment row.
 export async function startRazorpayCheckout(admin: Admin, bookingId: string, charge: ChargeInput = {}): Promise<CheckoutOrder> {
@@ -65,6 +65,7 @@ export async function startRazorpayCheckout(admin: Admin, bookingId: string, cha
     status: "pending",
     idempotency_key: order.id,
     kind,
+    coin_paise: charge.coins ?? 0,
   });
   if (error) throw new Error(`Payment record failed: ${error.message}`);
   return {

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "./booking.css";
+import TravelCoinPicker, { redeemableCoins } from "@/components/TravelCoinPicker";
 import { createDraft, authenticateBooking, finalizeAsCurrentUser, startPayment, verifyRazorpayPayment } from "../actions";
 import { createClient } from "@/utils/supabase/client";
 import { resolveCharge } from "@/domain/booking/pricing";
@@ -81,6 +82,8 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [finalRates, setFinalRates] = useState<{ adult?: number; child?: number } | null>(null);
   const [reference, setReference] = useState("");
+  const [useCoins, setUseCoins] = useState(false);
+  const [coinBalance,setCoinBalance] = useState(0);
   const [payToken, setPayToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -144,6 +147,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const depositAmount = depositCharge.amount;
   const balanceAmount = total - depositAmount;
   const payingDeposit = allowsDeposit && payChoice === "deposit";
+  const coins = useCoins ? redeemableCoins(coinBalance, payingDeposit ? depositAmount : total) : 0;
   const balanceDueDate = departure ? addDays(departure.start_date, -trek.balance_due_offset_days) : "";
 
   function syncTravellers(n: number) {
@@ -196,7 +200,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
       try { await createClient().auth.signInWithPassword({ email, password }); } catch { /* non-fatal */ }
       setServerTotal(r.total);
       setFinalRates({ adult: r.priceAdult, child: r.priceChild });
-      setReference(r.reference); setPayToken(r.payToken); setPay("pay");
+      setReference(r.reference); setPayToken(r.payToken); setCoinBalance(r.coinBalance); setUseCoins(false); setPay("pay");
     } catch {
       setError("Network problem — your details are kept. Please try again.");
     } finally {
@@ -218,7 +222,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
       if (!r.ok) { setError(r.error); if (/seat/i.test(r.error)) router.refresh(); return; }
       setServerTotal(r.total);
       setFinalRates({ adult: r.priceAdult, child: r.priceChild });
-      setReference(r.reference); setPayToken(r.payToken); setPay("pay"); setStep(5);
+      setReference(r.reference); setPayToken(r.payToken); setCoinBalance(r.coinBalance); setUseCoins(false); setPay("pay"); setStep(5);
     } catch {
       setError("Network problem — your details are kept. Please try again.");
     } finally {
@@ -229,7 +233,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
     setError(null); setBusy(true);
     setPaidAsDeposit(mode === "deposit");
     try {
-      const r = await startPayment(bookingId, payToken, mode);
+      const r = await startPayment(bookingId, payToken, mode, coins);
       if (r.ok && r.redirectUrl) { window.location.href = r.redirectUrl; return; } // to PhonePe; stay busy
       if (r.ok && r.razorpay) return openRazorpay(r.razorpay); // modal owns busy from here
       setBusy(false);
@@ -508,11 +512,12 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
             {step === 5 && pay === "pay" && (
               <Panel eyebrow={`Step ${stepNo(5)} of ${stepTotal}`} title="Confirm & pay" desc="Your seats are held for 30 minutes.">
                 {payMode.testMode && <p className="bk-tiny">Test mode — no real money is charged</p>}
+                <TravelCoinPicker balance={coinBalance} amount={(payingDeposit ? depositAmount : total)} coins={coins} change={setUseCoins} disabled={busy || verifying}/>
                 {allowsDeposit && (<>
-                  <button type="button" className="bk-opt" disabled={busy || verifying} aria-pressed={payChoice === "full"} onClick={() => setPayChoice("full")}>
+                  <button type="button" className="bk-opt" disabled={busy || verifying} aria-pressed={payChoice === "full"} onClick={() => {setPayChoice("full")}}>
                     <span className="bk-radio" /><span className="bk-m"><div className="bk-lead">Pay full amount now</div></span><span className="bk-price">{rupees(total)}</span>
                   </button>
-                  <button type="button" className="bk-opt bk-opt-col" disabled={busy || verifying} aria-pressed={payChoice === "deposit"} onClick={() => setPayChoice("deposit")}>
+                  <button type="button" className="bk-opt bk-opt-col" disabled={busy || verifying} aria-pressed={payChoice === "deposit"} onClick={() => {setPayChoice("deposit")}}>
                     <span className="bk-opt-head"><span className="bk-radio" /><span className="bk-m"><div className="bk-lead">Pay an advance</div></span></span>
                     <span className="bk-breakdown">
                       <span className="bk-srow"><span>Advance today</span><span>{rupees(depositAmount)}</span></span>
@@ -521,7 +526,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
                   </button>
                 </>)}
                 {(payingDeposit || boarding) && <div className="bk-note"><InfoIcon /> <span>Non-refundable as per our <a href="/cancellation-policy" target="_blank" rel="noreferrer">cancellation policy</a>: {[payingDeposit && `your ${rupees(depositAmount)} deposit`, boarding && `the ${rupees(boarding.price * pax)} pickup charge`].filter(Boolean).join(" and ")}.{payingDeposit ? ` The ${rupees(balanceAmount)} balance is due${balanceDueDate ? ` by ${balanceDueDate}` : ""}.` : ""}</span></div>}
-                <button className="bk-btn bk-btn-primary bk-btn-block" disabled={busy || verifying} aria-busy={busy} onClick={() => doPay(allowsDeposit ? payChoice : "full")}>{verifying ? "Confirming payment…" : busy ? "Processing…" : `Pay ${payingDeposit ? "advance " : ""}${rupees(payingDeposit ? depositAmount : total)}`}</button>
+                <button className="bk-btn bk-btn-primary bk-btn-block" disabled={busy || verifying} aria-busy={busy} onClick={() => doPay(allowsDeposit ? payChoice : "full")}>{verifying ? "Confirming payment…" : busy ? "Processing…" : coins === (payingDeposit ? depositAmount : total) ? "Confirm with Travel Coins" : `Pay ${payingDeposit ? "advance " : ""}${rupees((payingDeposit ? depositAmount : total) - coins)}`}</button>
               </Panel>
             )}
 
@@ -545,7 +550,12 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
             <div className="bk-pl"><span>Taxes &amp; fees</span><b>Included</b></div>
             <div className="bk-hr" />
             <div className="bk-total"><span className="bk-t">Total</span><span className="bk-v">{rupees(total)}</span></div>
-            <div className="bk-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M20 6L9 17l-5-5" /></svg>Free cancellation up to 72h before departure{payingDeposit || boarding ? ", except the non-refundable amounts shown at payment" : ""}.</div>
+            {step === 5 && pay === "pay" && coins > 0 && <>
+              {payingDeposit && <div className="bk-pl"><span>Advance</span><b>{rupees(depositAmount)}</b></div>}
+              <div className="bk-pl"><span>Travel Coins</span><b>−{rupees(coins)}</b></div>
+              <div className="bk-pl"><span>Pay now</span><b>{rupees((payingDeposit ? depositAmount : total) - coins)}</b></div>
+            </>}
+            <div className="bk-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M20 6L9 17l-5-5" /></svg>If you cancel, redeemed coins return automatically. Eligible payments receive Travel Coins only. No cash refunds.</div>
           </div></aside>
         </div>
 

@@ -3,6 +3,7 @@
 import { notifyError, useFormError } from "@/lib/formErrors";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import TravelCoinPicker, { redeemableCoins } from "@/components/TravelCoinPicker";
 import { startBalancePayment, verifyBalancePayment } from "../../book/actions";
 import type { CheckoutOrder } from "@/domain/booking/razorpayPayment";
 import { noticeText, type PaymentNotice } from "@/domain/booking/paymentNotice";
@@ -37,12 +38,14 @@ function fmtDate(d: string | null): string {
 }
 
 export default function PayBalance({
-  reference, trekTitle, status, balanceDue, balanceDueDate, payable, payMode, paymentNotice = null,
+  coinBalance, reference, trekTitle, status, balanceDue, balanceDueDate, payable, payMode, paymentNotice = null,
 }: {
   paymentNotice?: PaymentNotice | null;
-  reference: string; trekTitle: string; status: string; balanceDue: number;
+  coinBalance: number; reference: string; trekTitle: string; status: string; balanceDue: number;
   balanceDueDate: string | null; payable: boolean; payMode: PayMode;
 }) {
+  const [useCoins, setUseCoins] = useState(false);
+  const coins = useCoins ? redeemableCoins(coinBalance, balanceDue) : 0;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
@@ -72,7 +75,7 @@ export default function PayBalance({
     if (!email) return setError("Enter the email on your booking.");
     setBusy(true);
     try {
-      const r = await startBalancePayment(reference, email);
+      const r = await startBalancePayment(reference, email, coins);
       if (r.ok && r.redirectUrl) { window.location.href = r.redirectUrl; return; } // to PhonePe; stay busy
       if (r.ok && r.razorpay) return openRazorpay(r.razorpay); // modal owns busy from here
       setBusy(false);
@@ -165,6 +168,7 @@ export default function PayBalance({
         <h1 className="text-2xl font-bold text-ink mb-1">Pay your balance</h1>
         <p className="text-[#6b6460] mb-5">Complete the remaining payment to confirm your seats.</p>
 
+        <TravelCoinPicker balance={coinBalance} amount={balanceDue} coins={coins} change={setUseCoins} disabled={busy || verifying}/>
         <dl className="rounded-xl bg-[#faf7f4] border border-[#ece6e1] p-4 mb-5 text-sm">
           <div className="flex justify-between gap-3 py-1"><dt className="text-[#6b6460]">Trek</dt><dd className="font-semibold text-right text-ink">{trekTitle}</dd></div>
           <div className="flex flex-wrap justify-between gap-x-2 py-1"><dt className="text-[#6b6460]">Reference</dt><dd className="whitespace-nowrap font-semibold text-right text-ink">{reference}</dd></div>
@@ -194,7 +198,7 @@ export default function PayBalance({
           disabled={busy || verifying}
           className="btn-primary min-h-12 w-full justify-center disabled:opacity-60"
         >
-          {verifying ? "Confirming…" : busy ? "Starting…" : `Pay balance ${rupees(balanceDue)}`}
+          {verifying ? "Confirming…" : busy ? "Starting…" : coins === balanceDue ? "Confirm with Travel Coins" : `Pay balance ${rupees(balanceDue-coins)}`}
         </button>
         <p className="text-center text-xs text-[#6b6460] mt-3">
           {payMode.testMode ? "Test mode — no real money is charged" : payMode.provider === "razorpay" ? "Secure payment by Razorpay" : "Secure payment"}

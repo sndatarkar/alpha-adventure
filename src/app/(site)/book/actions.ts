@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 import { emailSchema, passwordSchema, nameSchema, passwordDisallowsIdentity } from "@/domain/booking/schema";
+import { notifySettled } from "@/domain/booking/notifySettled";
 import { createDraftBooking, linkAndFinalize, confirmMockPayment, createPhonePePayment } from "@/domain/booking/service";
 import { resolveCharge, type Charge, type DepositConfig } from "@/domain/booking/pricing";
 import { phonePeInitiate, REDIRECT_BASE } from "@/lib/payment/phonepe";
@@ -91,7 +92,7 @@ export async function authenticateBooking(
   bookingId: string,
   raw: { name?: unknown; email: unknown; password: unknown; mode: "signin" | "register" },
   token?: string,
-): Promise<Result<{ reference: string; payToken: string; total: number; priceAdult?: number; priceChild?: number }>> {
+): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number }>> {
   if (!(await limitByIp("book-auth", 10, 60))) return { ok: false, error: "Too many attempts. Please wait a minute." };
   const email = emailSchema.safeParse(raw.email);
   if (!email.success) return { ok: false, error: "Invalid email." };
@@ -156,7 +157,7 @@ async function reserveForUser(
   draftToken: string,
   userId: string,
   email: string,
-): Promise<Result<{ reference: string; payToken: string; total: number; priceAdult?: number; priceChild?: number }>> {
+): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number }>> {
   try {
     const finalized = await linkAndFinalize(admin, bookingId, draftToken, userId);
     (await cookies()).delete(DRAFT_COOKIE);
@@ -174,6 +175,7 @@ async function reserveForUser(
       }),
     );
     return {
+      coinBalance: (await admin.rpc("travel_available", { _user: userId })).data ?? 0,
       ok: true, reference: finalized.reference, payToken, total: finalized.grand_total,
       priceAdult: finalized.price_adult, priceChild: finalized.price_child,
     };
@@ -190,7 +192,7 @@ async function reserveForUser(
 export async function finalizeAsCurrentUser(
   bookingId: string,
   draftToken?: string,
-): Promise<Result<{ reference: string; payToken: string; total: number; priceAdult?: number; priceChild?: number }>> {
+): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number }>> {
   if (!(await limitByIp("book-auth", 10, 60))) return { ok: false, error: "Too many attempts. Please wait a minute." };
   const { data: { user } } = await createClient(await cookies()).auth.getUser();
   if (!user?.email) return { ok: false, error: "Please sign in to continue." };
@@ -211,14 +213,31 @@ export async function finalizeAsCurrentUser(
 // ── 4b. Start payment on the configured gateway (PAYMENT_PROVIDER).
 // Returns a Razorpay checkout order, a redirectUrl (PhonePe hosted page), or a
 // reference (mock = done).
+async function applyCoins(admin: ReturnType<typeof createAdminClient>, id: string,
+  charge: { amount: number; kind: string }, coins: number, mock: boolean) {
+  const cash = charge.amount - coins;
+  if (!Number.isSafeInteger(coins) || coins < 0 || cash < 0 || (coins && cash && cash < 100))
+    return { ok: false as const, error: "Cover the full payment or leave at least ₹1 to pay." };
+  if (!coins || (cash && !mock)) return null;
+  if (cash && !localMockInstallments()) return { ok: false as const, error: "Mock payments require the local database." };
+  const {data, error} = await admin.rpc("travel_checkout", {
+    _booking: id, _kind: charge.kind, _coins: coins, _cash: cash, _mock: mock && localMockInstallments()
+  });
+  if (error || !data) return { ok: false as const, error: "Check your available Travel Coins and booking status before trying again." };
+  if (!mock) background(notifySettled(admin,id,charge.kind === "deposit" ? "deposit_paid" : "confirmed"));
+  return { ok: true as const, reference: data as string };
+}
+
 export async function startPayment(
   bookingId: string,
   payToken?: string,
   mode: "full" | "deposit" = "full",
+  coins = 0,
 ): Promise<Result<{ redirectUrl?: string; reference?: string; razorpay?: CheckoutOrder }>> {
   if (!(await limitByIp("pay-start", 10, 60))) return { ok: false, error: "Too many attempts. Please wait a minute." };
   const supabase = createClient(await cookies());
-  const userId = await payUserId(supabase, payToken);
+  const userId = coins ? (await supabase.auth.getUser()).data.user?.id : await payUserId(supabase, payToken);
+  if (coins && !userId) return { ok: false, error: "Sign in again to use Travel Coins." };
   if (!userId) return { ok: false, error: "Please verify your email first." };
 
   const admin = createAdminClient();
@@ -247,9 +266,13 @@ export async function startPayment(
   }
 
   const provider = paymentProvider();
+  if (coins && charge.kind !== mode) return { ok: false, error: "Payment terms changed. Refresh before paying." };
+  const settled = await applyCoins(admin, bookingId, charge, coins, provider === "mock");
+  if (settled) return settled;
+  const net = { ...charge, coins, amount: charge.amount - coins };
   if (provider === "razorpay") {
     try {
-      return { ok: true, razorpay: await startRazorpayCheckout(admin, bookingId, charge) };
+      return { ok: true, razorpay: await startRazorpayCheckout(admin, bookingId, net) };
     } catch (e) {
       console.error("[pay] razorpay start failed:", (e as Error).message);
       const msg = (e as Error).message;
@@ -265,9 +288,10 @@ export async function startPayment(
     return r.ok ? { ok: true, reference: r.reference } : r;
   }
   try {
-    const { merchantTransactionId, amountPaise } = await createPhonePePayment(admin, bookingId, charge);
+    const { merchantTransactionId, amountPaise } = await createPhonePePayment(admin, bookingId, net);
     const cb = `${REDIRECT_BASE}/api/phonepe/callback?mtx=${merchantTransactionId}`;
     const init = await phonePeInitiate({ merchantTransactionId, amountPaise, userId, redirectUrl: cb, callbackUrl: cb });
+    if (!init.ok && coins) await admin.from("payments").update({failure_code:"init_failed"}).eq("merchant_order_id",merchantTransactionId).eq("status","pending");
     if (!init.ok) return { ok: false, error: init.error };
     return { ok: true, redirectUrl: init.redirectUrl };
   } catch (e) {
@@ -387,6 +411,7 @@ export async function verifyRazorpayPayment(
 export async function startBalancePayment(
   reference: string,
   email: string,
+  coins = 0,
 ): Promise<Result<{ redirectUrl?: string; reference?: string; razorpay?: CheckoutOrder }>> {
   if (!(await limitByIp("pay-balance", 10, 60))) return { ok: false, error: "Too many attempts. Please wait a minute." };
   const parsedEmail = emailSchema.safeParse(email);
@@ -408,9 +433,14 @@ export async function startBalancePayment(
   // Server-authoritative amount: the locked booking's balance_due, kind='balance'.
   const charge = { amount: b.balance_due, kind: "balance" as const };
   const provider = paymentProvider();
+  if (coins && (!b.user_id || (await createClient(await cookies()).auth.getUser()).data.user?.id !== b.user_id))
+    return { ok: false, error: "Sign in to the booking account to use Travel Coins." };
+  const settled = await applyCoins(admin, b.id, charge, coins, provider === "mock");
+  if (settled) return settled;
+  const net = { ...charge, coins, amount: charge.amount - coins };
   if (provider === "razorpay") {
     try {
-      return { ok: true, razorpay: await startRazorpayCheckout(admin, b.id, charge) };
+      return { ok: true, razorpay: await startRazorpayCheckout(admin, b.id, net) };
     } catch (e) {
       const msg = (e as Error).message;
       return { ok: false, error: msg.startsWith("Razorpay") ? "Couldn't start the payment. Please try again." : msg };
@@ -420,9 +450,10 @@ export async function startBalancePayment(
     return settleLocalInstallment(admin, b.id, "balance", charge.amount);
   }
   try {
-    const { merchantTransactionId, amountPaise } = await createPhonePePayment(admin, b.id, charge);
+    const { merchantTransactionId, amountPaise } = await createPhonePePayment(admin, b.id, net);
     const cb = `${REDIRECT_BASE}/api/phonepe/callback?mtx=${merchantTransactionId}`;
     const init = await phonePeInitiate({ merchantTransactionId, amountPaise, userId: b.user_id ?? reference, redirectUrl: cb, callbackUrl: cb });
+    if (!init.ok && coins) await admin.from("payments").update({failure_code:"init_failed"}).eq("merchant_order_id",merchantTransactionId).eq("status","pending");
     if (!init.ok) return { ok: false, error: init.error };
     return { ok: true, redirectUrl: init.redirectUrl };
   } catch (e) {

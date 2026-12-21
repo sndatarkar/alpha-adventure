@@ -328,7 +328,7 @@ export function bookingCancelled(base: string, b: BookingEmail, by: "customer" |
       ? `As requested, we've cancelled your booking for <strong>${esc(b.trekTitle)}</strong>.`
       : `Your booking for <strong>${esc(b.trekTitle)}</strong> has been cancelled by our team.`)
       + details(bookingRows(b))
-      + p(`Any refund is handled under our <a href="${esc(base)}/cancellation-policy" style="color:${C.brand}">cancellation policy</a>. Our team will be in touch if anything is due back to you.`)
+      + p(by === "customer" ? "Redeemed Travel Coins have been returned. Our team will review any eligible payment for Travel Coins. No cash refund is issued." : `Any refund is handled under our <a href="${esc(base)}/cancellation-policy" style="color:${C.brand}">cancellation policy</a>. Our team will be in touch if anything is due back to you.`)
       + button("Find another trek", `${base}/treks`),
   });
 }

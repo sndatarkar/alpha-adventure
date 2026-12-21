@@ -69,6 +69,15 @@ const nextConfig = {
   // /tour-packages) + guides grouped under /guides. Old /treks/<leisure-slug>
   // detail links are redirected to their canonical section at runtime by the
   // wrong-section guard in each [slug] route, so no static rule is needed here.
+  async rewrites() {
+    if (process.env.NODE_ENV !== "development" || supabaseOrigin !== "http://127.0.0.1:54321") return [];
+    return {
+      beforeFiles: [{
+        source: "/api/local-auth/:action(token|user|logout)",
+        destination: "http://127.0.0.1:54321/auth/v1/:action",
+      }],
+    };
+  },
   async headers() {
     return [
       {
