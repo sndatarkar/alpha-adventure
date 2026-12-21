@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { paymentProvider } from "@/lib/payment/provider";
@@ -21,14 +23,16 @@ export default async function PayBalancePage(props: { params: Promise<{ referenc
   const admin = createAdminClient();
   const { data: b } = await admin
     .from("bookings")
-    .select("reference,status,trek_title,balance_due,balance_due_date")
+    .select("user_id,reference,status,trek_title,balance_due,balance_due_date")
     .eq("reference", reference)
     .maybeSingle();
   if (!b) notFound();
 
+  const {data:{user}} = await createClient(await cookies()).auth.getUser();
+  const coinBalance = user && user.id === b.user_id ? (await admin.rpc("travel_available",{_user:user.id})).data ?? 0 : 0;
   const provider = paymentProvider();
   return (
-    <PayBalance
+    <PayBalance coinBalance={coinBalance}
       reference={b.reference}
       trekTitle={b.trek_title ?? "your trek"}
       status={b.status}

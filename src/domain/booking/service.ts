@@ -201,7 +201,7 @@ const BOOKING_COLS = "id,reference,status,grand_total,amount_paid,trek_title,dep
 
 // The slice of the booking to charge. Defaults to the full grand_total so
 // existing callers are unchanged; the deposit path passes { amount, kind }.
-export type ChargeInput = { amount?: number; kind?: "full" | "deposit" | "balance" };
+export type ChargeInput = { coins?: number; amount?: number; kind?: "full" | "deposit" | "balance" };
 
 // PhonePe: create the pending payment row + return the merchant txn id to
 // initiate against. Booking must be pending_payment. The booking stays
@@ -228,6 +228,7 @@ export async function createPhonePePayment(admin: Admin, bookingId: string, char
     status: "pending",
     idempotency_key: mtx,
     kind,
+    coin_paise: charge.coins ?? 0,
   });
   if (error) throw new Error(`Payment insert failed: ${error.message}`);
   return { merchantTransactionId: mtx, amountPaise: amount };

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { phonePeStatus, verifyCallbackAuth, REDIRECT_BASE } from "@/lib/payment/phonepe";
 import { confirmPhonePePayment } from "@/domain/booking/service";
-import { sendBookingConfirmedEmail, sendDepositReceivedEmail } from "@/lib/email";
+import { notifySettled } from "@/domain/booking/notifySettled";
 import { background } from "@/lib/after";
 import type { PaymentNotice } from "@/domain/booking/paymentNotice";
 
@@ -19,25 +19,6 @@ async function retryUrl(admin: SupabaseClient, mtx: string, notice: PaymentNotic
   return `${REDIRECT_BASE}/user-dashboard?${q}`;
 }
 
-// Same emails the Razorpay path sends (razorpayPayment.settleRazorpayPayment):
-// confirmed on 'confirmed', deposit-received on 'deposit_paid'. Non-blocking.
-async function notifySettled(admin: SupabaseClient, bookingId: string, outcome: "confirmed" | "deposit_paid") {
-  const { data: b } = await admin
-    .from("bookings")
-    .select("reference,trek_title,departure_date,adults,children,price_adult,price_child,room_selection,addons_total,boarding_total,grand_total,balance_due,balance_due_date,contact_email")
-    .eq("id", bookingId)
-    .single();
-  if (!b?.contact_email) return;
-  const base = {
-    to: b.contact_email, reference: b.reference, trekTitle: b.trek_title ?? "your trek",
-    departureDate: b.departure_date, seats: (b.adults ?? 0) + (b.children ?? 0), total: b.grand_total,
-  };
-  if (outcome === "deposit_paid")
-    await sendDepositReceivedEmail({ ...base, balanceDue: b.balance_due, balanceDueDate: b.balance_due_date, boardingTotal: b.boarding_total });
-  else
-    await sendBookingConfirmedEmail({ ...base, adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, roomPricing: b.room_selection?.pricing, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total });
-}
-
 // PhonePe returns the user here (REDIRECT) and may also POST server-to-server.
 // Either way we verify status server-side (source of truth) and confirm the
 // booking idempotently, then send the user to their dashboard. The amount the
@@ -50,6 +31,7 @@ async function handle(mtx: string | null) {
     // Terminal failure/cancel -> "failed" (retry). Anything not yet final (PENDING,
     // or a status-check hiccup) -> "pending": tell them NOT to pay again.
     const final = status.code !== "PENDING" && status.code !== "ERROR" && status.code !== "NO_TOKEN" && status.code !== "UNKNOWN";
+    if (status.code === "FAILED") await admin.from("payments").update({ failure_code: "gateway_failed" }).eq("provider","phonepe").eq("merchant_order_id",mtx).eq("status","pending").gt("coin_paise",0);
     return NextResponse.redirect(await retryUrl(admin, mtx, final ? "failed" : "pending"));
   }
 

@@ -1,3 +1,4 @@
+import TravelWallet from "@/components/TravelWallet";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
@@ -43,8 +44,8 @@ export default async function UserDashboardPage({ searchParams }) {
     .map((b) => ({ id: b.id, date: b.created_at, reference: b.reference, amount: b.amount_paid || b.grand_total, status: b.status }));
 
   return (
-    <Dashboard
-      initialTab={(await searchParams)?.tab === "bookings" ? "bookings" : "overview"}
+    <Dashboard wallet={<TravelWallet owner={user.id}/>}
+      initialTab={(await searchParams)?.tab === "coins" ? "coins" : (await searchParams)?.tab === "bookings" ? "bookings" : "overview"}
       email={user.email}
       profile={profile ?? {}}
       bookings={rows}

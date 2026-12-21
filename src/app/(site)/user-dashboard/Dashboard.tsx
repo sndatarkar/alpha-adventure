@@ -45,6 +45,7 @@ const NAV = [
   { group: "Account", items: [
     { key: "overview", label: "Overview", icon: LayoutDashboard },
     { key: "bookings", label: "My Bookings", icon: Ticket },
+    { key: "coins", label: "Travel Coins", icon: Wallet },
     { key: "payments", label: "Payments", icon: CreditCard },
   ] },
   { group: "Settings", items: [
@@ -55,7 +56,8 @@ const NAV = [
 type Booking = { id: string; reference: string; trek_title: string | null; departure_date: string | null; status: string; adults: number | null; children: number | null; grand_total: number | null; balance_due?: number | null; balance_due_date?: string | null; trek_id?: string | null; created_at: string };
 type ReviewEntry = { rating: number; title: string; body: string; status: string };
 type Props = {
-  initialTab?: "overview" | "bookings";
+  initialTab?: "overview" | "bookings" | "coins";
+  wallet: React.ReactNode;
   email?: string;
   profile: Record<string, any>;
   bookings: Booking[];
@@ -75,7 +77,7 @@ function canReview(b: Booking, today: string): boolean {
   return !!b.departure_date && b.departure_date < today;
 }
 
-export default function Dashboard({ initialTab = "overview", email, profile, bookings, payments, stats, reviewsByBooking = {}, today = "", emailVerified = true }: Props) {
+export default function Dashboard({ wallet, initialTab = "overview", email, profile, bookings, payments, stats, reviewsByBooking = {}, today = "", emailVerified = true }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<string>(initialTab);
   const [detail, setDetail] = useState<Booking | null>(null);
@@ -154,6 +156,11 @@ export default function Dashboard({ initialTab = "overview", email, profile, boo
 
           {tab === "overview" && <Overview stats={stats} bookings={bookings} onOpen={setDetail} onSeeAll={() => setTab("bookings")} />}
           {tab === "bookings" && <Bookings bookings={bookings} onOpen={setDetail} />}
+          {tab === "coins" && (
+            <div className="rounded-2xl border border-line bg-white text-ink shadow-soft">
+              {wallet}
+            </div>
+          )}
           {tab === "payments" && <Payments payments={payments} />}
           {tab === "profile" && <ProfileForm email={email} profile={profile} />}
         </main>
@@ -381,7 +388,7 @@ function BookingDetail({ booking, existing, canReview, onClose, onSaved }: { boo
   }, [booking.id]);
 
   async function onCancel() {
-    if (!confirm("Cancel this booking? This can't be undone.")) return;
+    if (!confirm("Cancel this booking? Redeemed coins return automatically. Our team reviews any eligible payment for Travel Coins. No cash refund. This cannot be undone.")) return;
     setBusy(true); setErr(null);
     try {
       // cancelBooking revalidates /user-dashboard, so fresh bookings arrive

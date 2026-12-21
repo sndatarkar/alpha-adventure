@@ -2,7 +2,7 @@
 
 import { notifyError, useFormError } from "@/lib/formErrors";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
@@ -92,7 +92,9 @@ type AdminActions = {
 const NAV = [
   { key: "overview", label: "Overview", icon: LayoutDashboard, items: [{ key: "dashboard", label: "Dashboard" }] },
   { key: "bookings", label: "Bookings", icon: Ticket, items: [
-    { key: "all-bookings", label: "All Bookings" }, { key: "departures", label: "Departures" }, { key: "leads", label: "Leads" },
+    { key: "all-bookings", label: "All Bookings" },
+    { key: "travel-coins", label: "Travel Coins", href: "/admin/travel-coins" },
+    { key: "departures", label: "Departures" }, { key: "leads", label: "Leads" },
   ] },
   { key: "catalog", label: "Catalog", icon: Package, items: [
     { key: "treks", label: "Treks" }, { key: "tours", label: "Tours" }, { key: "content", label: "Blog" }, { key: "gallery", label: "Gallery" },
@@ -112,7 +114,7 @@ const NAV = [
 ] as const;
 
 const PAGE_ICON: Record<string, any> = {
-  departures: CalendarRange, leads: Inbox, treks: Mountain, tours: Package, content: FileText,
+  "travel-coins": Banknote, departures: CalendarRange, leads: Inbox, treks: Mountain, tours: Package, content: FileText,
   gallery: ImageIcon, reviews: Star, refunds: RotateCcw, payouts: Banknote, "s-email": Mail, "s-team": ShieldCheck,
 };
 
@@ -149,10 +151,11 @@ const genRef = (used: string[]) => {
 };
 
 /* ─────────────────────────── shell ─────────────────────────── */
-export default function AdminShell({ data }: { data: AdminData }) {
+export default function AdminShell({ data, children }: { data: AdminData; children?: React.ReactNode }) {
   const router = useRouter();
-  const [section, setSection] = useState("overview");
-  const [item, setItem] = useState("dashboard");
+  const pathname = usePathname();
+  const [section, setSection] = useState(children ? "bookings" : "overview");
+  const [item, setItem] = useState(children ? "travel-coins" : "dashboard");
   // Seed editable state from real data (falls back to mock if a slice is empty
   // only for treks, which isn't DB-backed yet).
   const [bookings, setBookings] = useState<Booking[]>(data.bookingRows);
@@ -274,7 +277,7 @@ export default function AdminShell({ data }: { data: AdminData }) {
             const on = item === it.key;
             const Icon = PAGE_ICON[it.key];
             return (
-              <button key={it.key} onClick={() => ("href" in it ? router.push(it.href) : setItem(it.key))}
+              <button key={it.key} onClick={() => (it.key === "travel-coins" && pathname === "/admin/travel-coins" ? setItem(it.key) : "href" in it ? router.push(it.href) : setItem(it.key))}
                 className={cn("flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   on ? "bg-primary/10 text-primary" : "text-gray-600 hover:bg-slate-100")}>
                 {Icon ? <Icon size={16} /> : <span className="h-1.5 w-1.5 rounded-full bg-current opacity-40" />}
@@ -295,11 +298,11 @@ export default function AdminShell({ data }: { data: AdminData }) {
       {/* main */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white px-5">
-          <div className="relative flex max-w-md flex-1 items-center rounded-lg border border-line bg-slate-50 focus-within:border-primary focus-within:bg-white">
+          <div className="relative flex min-w-0 max-w-md flex-1 items-center rounded-lg border border-line bg-slate-50 focus-within:border-primary focus-within:bg-white">
             <Search size={16} className="ml-3 text-gray-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") actions.go("all-bookings"); }}
               placeholder="Search bookings, treks, customers…"
-              className="w-full bg-transparent px-2.5 py-2 text-sm text-ink outline-none" />
+              className="min-w-0 w-full bg-transparent px-2.5 py-2 text-sm text-ink outline-none" />
           </div>
           <div className="relative">
             <button onClick={() => setBellOpen((v) => !v)} className={cn("relative grid h-9 w-9 place-items-center rounded-lg text-gray-500 hover:bg-slate-100", bellOpen && "bg-slate-100")}>
@@ -328,11 +331,11 @@ export default function AdminShell({ data }: { data: AdminData }) {
               </>
             )}
           </div>
-          <Button size="sm" onClick={() => setModal({ type: "booking" })}><Plus size={16} /> New booking</Button>
+          <Button size="sm" aria-label="New booking" onClick={() => setModal({ type: "booking" })}><Plus size={16} /><span className="hidden sm:inline">New booking</span></Button>
         </header>
 
-        <main className="flex-1 p-6">
-          <Page actions={actions} item={item} />
+        <main className="flex-1 p-3 sm:p-6">
+          {item === "travel-coins" ? children : <Page actions={actions} item={item} />}
         </main>
       </div>
 
@@ -366,7 +369,7 @@ function Page({ item, actions }: { item: string; actions: AdminActions }) {
   }
 }
 
-function PageHead({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
+export function PageHead({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex items-end justify-between gap-4">
       <div><h1 className="text-2xl font-bold">{title}</h1>{sub && <p className="mt-1 text-sm text-gray-500">{sub}</p>}</div>
@@ -442,7 +445,7 @@ function Overview({ actions }: { actions: AdminActions }) {
   );
 }
 
-function Toolbar({
+export function Toolbar({
   tabs, tab, onTab, query, onQuery, filtersOpen, onToggleFilters, activeFilters = 0, children,
 }: {
   tabs: { key: string; label: string }[];
@@ -458,19 +461,19 @@ function Toolbar({
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 rounded-lg border border-line bg-white p-1">
+        <div className="flex max-w-full flex-wrap gap-1 rounded-lg border border-line bg-white p-1">
           {tabs.map((t) => (
-            <button key={t.key} onClick={() => onTab(t.key)} className={cn("rounded-md px-3 py-1.5 text-sm font-medium", tab === t.key ? "bg-primary text-white" : "text-gray-500 hover:text-ink")}>{t.label}</button>
+            <button key={t.key} aria-pressed={tab === t.key} onClick={() => onTab(t.key)} className={cn("rounded-md px-3 py-1.5 text-sm font-medium", tab === t.key ? "bg-primary text-white" : "text-gray-500 hover:text-ink")}>{t.label}</button>
           ))}
         </div>
-        <button onClick={onToggleFilters} className={cn("flex items-center gap-1.5 rounded-lg border bg-white px-3 py-2 text-sm", filtersOpen ? "border-primary text-primary" : "border-line text-gray-500 hover:text-ink")}>
+        <button aria-expanded={filtersOpen} onClick={onToggleFilters} className={cn("flex items-center gap-1.5 rounded-lg border bg-white px-3 py-2 text-sm", filtersOpen ? "border-primary text-primary" : "border-line text-gray-500 hover:text-ink")}>
           <Filter size={15} /> Filters
           {activeFilters > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">{activeFilters}</span>}
         </button>
-        <div className="relative ml-auto">
+        <div className="relative w-full sm:ml-auto sm:w-56">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search…"
-            className="w-56 rounded-lg border border-line bg-white py-2 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary" />
+          <input type="search" aria-label="Search records" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search…"
+            className="w-full rounded-lg border border-line bg-white py-2 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary" />
         </div>
       </div>
       {filtersOpen && <div className="mb-4 rounded-lg border border-line bg-white p-4">{children}</div>}
@@ -552,7 +555,7 @@ const BOOKING_TABS = [
 const BOOKING_TAB_STATUS: Record<string, string> = {
   all: "", confirmed: "confirmed", deposit_paid: "deposit_paid", pending_payment: "pending_payment", completed: "completed", cancelled: "cancelled",
 };
-const selectCls = "rounded-lg border border-line bg-slate-50 px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:bg-white";
+export const selectCls = "rounded-lg border border-line bg-slate-50 px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:bg-white";
 const PAGE_SIZE = 4;
 
 function BookingsPage({ actions }: { actions: AdminActions }) {

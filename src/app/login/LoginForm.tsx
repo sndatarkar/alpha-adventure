@@ -74,10 +74,21 @@ export default function LoginForm({
       //    don't reach the browser in this app), then navigate.
       const supabase = createClient();
       // This is the single credential check (server only rate-limited + validated).
-      // On login, a failure here means bad credentials; on register it shouldn't
-      // happen (account was just created), so keep the generic message.
-      const { error: signErr } = await supabase.auth.signInWithPassword({ email, password });
-      if (signErr) { setError(isRegister ? NET_ERR : "Email or password is incorrect."); setBusy(false); return; }
+      const { error: signErr } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signErr) {
+        const local = process.env.NODE_ENV === "development" &&
+          process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:54321";
+        if (signErr.status === 429) setError("Too many attempts. Please wait a minute.");
+        else if (!isRegister && signErr.code === "invalid_credentials") {
+          setError(local
+            ? "Email or password is incorrect. Use the local test account from .room-local/accounts.json."
+            : "Email or password is incorrect.");
+        } else if (!signErr.status || signErr.status >= 500) {
+          setError("Could not reach the sign-in service. Please try again.");
+        } else setError(NET_ERR);
+        setBusy(false);
+        return;
+      }
       router.push(next);
       router.refresh(); // drop the pre-auth router cache so the dashboard renders authed
     } catch {
