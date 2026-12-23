@@ -19,7 +19,7 @@ describe("defaultRoomCounts", () => {
   });
   it("compares discounted prices", () => {
     const c = cost(1000, 1500, null);
-    c.rates.double.discounted = 500;
+    c.rooms[1].discounted = 500;
     expect(defaultRoomCounts(c, 2)).toEqual(counts(0, 2, 0));
   });
   it("best fit leaves the fewest empty beds, then costs least", () => {
@@ -41,6 +41,34 @@ describe("defaultRoomCounts", () => {
   ])("starts empty: %s", (_name, c) => {
     expect(hasRoomDefault(c)).toBe(false);
     expect(defaultRoomCounts(c, 4)).toEqual(counts(0, 0, 0));
+  });
+});
+
+describe("defaultRoomCounts with an admin's own options", () => {
+  const custom = (rooms: [string, number, number | null][], selection: Partial<RoomSelection> = {}) => readTripCost({
+    rooms: rooms.map(([id, sleeps, selling]) => ({ id, name: id, sleeps, selling, discounted: null })),
+    selection: { mode: "auto", rule: "best_fit", room: null, ...selection },
+  });
+  it("fits a group into the admin's room sizes", () => {
+    expect(defaultRoomCounts(custom([["double", 2, 100], ["quad", 4, 100]]), 6)).toEqual({ double: 2, quad: 4 });
+  });
+  it("prefers larger rooms on a full tie, then the option listed first", () => {
+    expect(defaultRoomCounts(custom([["double", 2, 0], ["quad", 4, 0]]), 4)).toEqual({ double: 0, quad: 4 });
+    expect(defaultRoomCounts(custom([["tent", 2, 0], ["hut", 2, 0]]), 4)).toEqual({ tent: 4, hut: 0 });
+  });
+  it("starts everyone in a custom manual room", () => {
+    expect(defaultRoomCounts(custom([["dorm", 8, 0], ["quad", 4, 50]], { mode: "manual", room: "quad" }), 3)).toEqual({ dorm: 0, quad: 3 });
+  });
+  it("stays quick at the limits: 20 options and 40 travellers", () => {
+    const many = custom(Array.from({ length: 20 }, (_, i): [string, number, number] => [`r${i}`, (i % 8) + 1, i * 100]));
+    const started = performance.now();
+    const total = Object.values(defaultRoomCounts(many, 40)).reduce((sum, n) => sum + n, 0);
+    expect(total).toBe(40);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+  it("has no default once every option is removed", () => {
+    expect(hasRoomDefault(custom([]))).toBe(false);
+    expect(defaultRoomCounts(custom([]), 3)).toEqual({});
   });
 });
 

@@ -1,30 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { bookingTotal, readTripCost, tripCostInput } from "./tripCost";
+import { DEFAULT_ROOMS, bookingTotal, readTripCost, roomsToForm, tripCostInput } from "./tripCost";
 
-const rates = {
-  triple: { selling: "20999.50", discounted: "17999" },
-  double: { selling: "22999", discounted: "" },
-  single: { selling: "", discounted: "" },
-};
+const room = (id: string, name: string, sleeps: string, selling: string, discounted = "") => ({ id, name, sleeps, selling, discounted });
+const rooms = [room("triple", "Triple sharing", "3", "20999.50", "17999"), room("double", "Double sharing", "2", "22999"), room("single", "Single sharing", "1", "")];
+const input = { rooms, notes: "", addons: [] };
+const firstError = (value: unknown) => tripCostInput.safeParse(value).error?.issues[0].message;
 
 describe("trip cost editor input", () => {
   it("stores exact paise and leaves an absent discount blank", () => {
-    const result = tripCostInput.parse({ rates, notes: "", addons: [{ name: "Train upgrade", price: "0" }] });
-    expect(result.rates.triple).toEqual({ selling: 2099950, discounted: 1799900 });
-    expect(result.rates.double.discounted).toBeNull();
+    const result = tripCostInput.parse({ ...input, addons: [{ name: "Train upgrade", price: "0" }] });
+    expect(result.rooms[0]).toEqual({ id: "triple", name: "Triple sharing", sleeps: 3, selling: 2099950, discounted: 1799900 });
+    expect(result.rooms[1].discounted).toBeNull();
     expect(result.addons[0].price).toBe(0);
   });
 
   it("rejects discounts without a selling price or above it", () => {
     for (const selling of ["", "100"]) {
-      expect(tripCostInput.safeParse({ rates: { ...rates, single: { selling, discounted: "200" } }, notes: "", addons: [] }).success).toBe(false);
+      expect(tripCostInput.safeParse({ ...input, rooms: [room("single", "Single", "1", selling, "200")] }).success).toBe(false);
     }
   });
 
+  it("accepts any mix of the admin's own options, including none", () => {
+    expect(tripCostInput.parse({ ...input, rooms: [room("q", " Quad ", "4", "500"), room("d", "Dorm bed", "8", "0")] }).rooms.map(({ name }) => name)).toEqual(["Quad", "Dorm bed"]);
+    expect(tripCostInput.parse({ ...input, rooms: [] }).rooms).toEqual([]);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => room(`r${i}`, `Room ${i}`, "2", "1"));
+    expect(tripCostInput.safeParse({ ...input, rooms: many(20) }).success).toBe(true);
+    expect(firstError({ ...input, rooms: many(21) })).toBe("Add up to 20 sharing options.");
+  });
+
+  it("explains what to fix in an option", () => {
+    expect(firstError({ ...input, rooms: [room("q", " ", "4", "500")] })).toBe("Enter a name for each sharing option.");
+    for (const sleeps of ["", "0", "21", "2.5"]) {
+      expect(firstError({ ...input, rooms: [room("q", "Quad", sleeps, "500")] })).toBe("Enter how many people each option sleeps, from 1 to 20.");
+    }
+    expect(firstError({ ...input, rooms: [room("a", "Quad", "4", "1"), room("b", "quad", "4", "2")] })).toBe("Give each sharing option a different name.");
+  });
+});
+
+describe("reading stored trip costs", () => {
   it("uses the first existing route as the fallback for legacy pricing", () => {
-    expect(readTripCost({ rows: [{ double: 299900 }, { double: 349900 }] }).rates.double).toEqual({
-      selling: 299900, discounted: null,
+    expect(readTripCost({ rows: [{ double: 299900 }, { double: 349900 }] }).rooms[1]).toEqual({
+      id: "double", name: "Double sharing", sleeps: 2, selling: 299900, discounted: null,
     });
+  });
+
+  it("turns the old three rates into options", () => {
+    const none = { selling: null, discounted: null };
+    const cost = readTripCost({ rates: { triple: { selling: 100, discounted: 50 }, double: none, single: none } });
+    expect(cost.rooms.map(({ id, sleeps, selling }) => [id, sleeps, selling])).toEqual([["triple", 3, 100], ["double", 2, null], ["single", 1, null]]);
+  });
+
+  it("prefers saved options over old rates, even when all were removed", () => {
+    const rates = { triple: { selling: 1, discounted: null }, double: { selling: 1, discounted: null }, single: { selling: 1, discounted: null } };
+    expect(readTripCost({ rates, rooms: [] }).rooms).toEqual([]);
+  });
+
+  it("round-trips through the admin form", () => {
+    const saved = tripCostInput.parse(input);
+    expect(roomsToForm(readTripCost(saved).rooms)).toEqual([{ ...rooms[0], selling: "20999.5" }, rooms[1], rooms[2]]);
+    expect(roomsToForm(readTripCost(null).rooms)).toEqual(DEFAULT_ROOMS);
   });
 });
 
@@ -54,8 +88,7 @@ describe("booking total (mirrors price_booking, migration 0042)", () => {
 });
 
 describe("default room selection", () => {
-  const input = { rates, notes: "", addons: [] };
-  const manual = (room: string) => ({ mode: "manual", rule: "lowest", room });
+  const manual = (id: string) => ({ mode: "manual", rule: "lowest", room: id });
 
   it("falls back to no default when missing or malformed", () => {
     const none = { mode: "manual", rule: "lowest", room: null };
@@ -64,9 +97,10 @@ describe("default room selection", () => {
     expect(readTripCost({ selection: { mode: "surprise" } }).selection).toEqual(none);
   });
 
-  it("only accepts a starting room that has a price", () => {
+  it("only accepts a starting room that exists and has a price", () => {
     expect(tripCostInput.safeParse({ ...input, selection: manual("double") }).success).toBe(true);
-    const bad = tripCostInput.safeParse({ ...input, selection: manual("single") });
-    expect(bad.error?.issues[0].message).toBe("Choose a starting room that has a selling price.");
+    for (const id of ["single", "gone"]) {
+      expect(firstError({ ...input, selection: manual(id) })).toBe("Choose a starting room that has a selling price.");
+    }
   });
 });

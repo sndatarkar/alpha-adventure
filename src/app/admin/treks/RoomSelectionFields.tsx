@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { ROOM_TYPES, type RoomSelection, type TripCostForm } from "@/lib/tripCost";
+import { type RoomOptionForm, type RoomSelection } from "@/lib/tripCost";
 
 type Option<T> = { value: T; label: string; hint?: string };
 
@@ -28,13 +28,13 @@ function ChoiceGroup<T extends string | null>({ legend, options, value, onSelect
 }
 
 /** How checkout pre-fills rooms for this trek. */
-export default function RoomSelectionFields({ value, rates, onChange }: {
-  value: RoomSelection; rates: TripCostForm["rates"]; onChange: (next: RoomSelection) => void;
+export default function RoomSelectionFields({ value, rooms, onChange }: {
+  value: RoomSelection; rooms: RoomOptionForm[]; onChange: (next: RoomSelection) => void;
 }) {
-  const priced = (key: keyof typeof rates) => rates[key].selling.trim() !== "";
-  const rooms: Option<RoomSelection["room"]>[] = ROOM_TYPES
-    .filter(({ key }) => priced(key) || value.room === key)
-    .map(({ key, label }) => ({ value: key, label, hint: priced(key) ? undefined : "Add a selling price to use this room." }));
+  const priced = (room: RoomOptionForm) => room.selling.trim() !== "";
+  const starting: Option<RoomSelection["room"]>[] = rooms
+    .filter((room) => priced(room) || value.room === room.id)
+    .map((room) => ({ value: room.id, label: room.name.trim() || "Unnamed option", hint: priced(room) ? undefined : "Add a selling price to use this room." }));
 
   return (
     <div className="space-y-4">
@@ -49,7 +49,7 @@ export default function RoomSelectionFields({ value, rates, onChange }: {
         ]} />
       ) : (
         <ChoiceGroup<RoomSelection["room"]> legend="Starting room" value={value.room} onSelect={(room) => onChange({ ...value, room })} options={[
-          ...rooms,
+          ...starting,
           { value: null, label: "No default", hint: "Guests choose every room themselves." },
         ]} />
       )}

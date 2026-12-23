@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ROOM_OPTIONS } from "../../lib/tripCost";
 
 // Validation for the booking flow (zod at the trust boundary — see
 // docs/V2_DECISIONS.md). Amounts are NEVER accepted from the client; the server
@@ -28,7 +29,9 @@ export const addonSelectionSchema = z.object({
 });
 
 const roomQuantity = z.number().int().min(0).max(40);
-const roomCounts = z.object({ triple: roomQuantity, double: roomQuantity, single: roomQuantity });
+// Option id -> travellers. Which ids are real is checked against the trek by price_booking.
+const roomCounts = z.record(z.string().regex(/^[A-Za-z0-9-]{1,40}$/), roomQuantity)
+  .refine((counts) => Object.keys(counts).length <= MAX_ROOM_OPTIONS, "Too many room-sharing options.");
 
 export const createDraftSchema = z
   .object({

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/app/admin/data";
-import { readTripCost, type StoredTripCost } from "@/lib/tripCost";
+import { readTripCost, roomsToForm, type StoredTripCost } from "@/lib/tripCost";
 import TrekEditForm from "../../TrekEditForm";
 
 export const metadata = { title: "Edit trek", robots: { index: false, follow: false } };
@@ -30,19 +30,14 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     admin.from("trek_addons").select("id,name,price").eq("trek_id", t.id).eq("active", true).order("position").order("id"),
   ]);
   const cost = readTripCost(tripCost.data?.trip_cost as StoredTripCost | null);
-  const priceInput = (paise: number | null) => paise === null ? "" : String(paise / 100);
 
   const initial = {
     slug: t.slug,
     tripCost: tripCost.error || addons.error ? null : {
-      rates: {
-        triple: { selling: priceInput(cost.rates.triple.selling), discounted: priceInput(cost.rates.triple.discounted) },
-        double: { selling: priceInput(cost.rates.double.selling), discounted: priceInput(cost.rates.double.discounted) },
-        single: { selling: priceInput(cost.rates.single.selling), discounted: priceInput(cost.rates.single.discounted) },
-      },
+      rooms: roomsToForm(cost.rooms),
       notes: cost.notes,
       selection: cost.selection,
-      addons: (addons.data ?? []).map((addon) => ({ ...addon, price: priceInput(addon.price) })),
+      addons: (addons.data ?? []).map((addon) => ({ ...addon, price: String(addon.price / 100) })),
     },
     title: t.title ?? "",
     summary: t.summary ?? "",

@@ -11,8 +11,8 @@ import { createClient } from "@/utils/supabase/client";
 import { resolveCharge } from "@/domain/booking/pricing";
 import type { CheckoutOrder } from "@/domain/booking/razorpayPayment";
 import { noticeText, type PaymentNotice } from "@/domain/booking/paymentNotice";
-import { ROOM_TYPES, bookingTotal, type TripCost, type RoomCounts, type RoomType } from "@/lib/tripCost";
-import { ROOM_SLEEPS, currentRoomCounts, hasRoomDefault, nextRoomChoice } from "@/lib/roomSelection";
+import { bookingTotal, roomRate, type TripCost, type RoomCounts } from "@/lib/tripCost";
+import { currentRoomCounts, hasRoomDefault, nextRoomChoice } from "@/lib/roomSelection";
 import { site } from "@/data/site";
 
 type Trek = { id: string; slug: string; title: string; summary: string | null; base_price: number | null; child_price: number | null; place: string; deposit_type: "none" | "percent" | "flat"; deposit_value: number; balance_due_offset_days: number };
@@ -121,11 +121,11 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   // Cap the steppers at the seats actually left on the chosen date, so nobody
   // fills six traveller forms only to hit "not enough seats" at the pay step.
   const seatsLeft = departure ? Math.max(0, departure.capacity - departure.booked_seats) : Infinity;
-  const hasRoomRates = ROOM_TYPES.some(({ key }) => tripCost.rates[key].selling != null);
-  const roomLines = ROOM_TYPES.flatMap(({ key, label }) => {
-    const unit = tripCost.rates[key].discounted ?? tripCost.rates[key].selling;
-    const quantity = roomCounts[key];
-    return unit == null || quantity === 0 ? [] : [{ label, unit, quantity }];
+  const hasRoomRates = tripCost.rooms.some((room) => roomRate(room) !== null);
+  const roomLines = tripCost.rooms.flatMap((room) => {
+    const unit = roomRate(room);
+    const quantity = roomCounts[room.id];
+    return unit == null || quantity === 0 ? [] : [{ id: room.id, label: room.name, unit, quantity }];
   });
   const roomTravellers = roomLines.reduce((sum, line) => sum + line.quantity, 0);
   const adultRate = finalRates?.adult ?? departure?.price_override ?? trek.base_price;
@@ -165,7 +165,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
     setChosenRooms(nextRoomChoice(tripCost, chosenRooms, val + (k === "adults" ? children : adults)));
     resetDraft();
   }
-  function changeRoomCount(sharing: RoomType, change: number) {
+  function changeRoomCount(sharing: string, change: number) {
     const count = roomCounts[sharing] + change;
     if (count < 0 || roomTravellers + change > pax) return;
     setChosenRooms({ ...roomCounts, [sharing]: count });
@@ -349,10 +349,11 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
       {roomDefault && !chosenRooms && <p className="bk-tiny">Suggested for your group. To change it, remove a traveller from one room type, then add them to another.</p>}
       {roomDefault && chosenRooms && <button type="button" className="bk-linkbtn" onClick={() => { setChosenRooms(null); resetDraft(); }}>Use suggested rooms</button>}
       <div className="bk-room-list">
-        {ROOM_TYPES.map(({ key, label }) => {
-          const rate = tripCost.rates[key].discounted ?? tripCost.rates[key].selling;
+        {tripCost.rooms.map((room) => {
+          const { id: key, name: label } = room;
+          const rate = roomRate(room);
           if (rate == null) return null;
-          const rooms = Math.ceil(roomCounts[key] / ROOM_SLEEPS[key]);
+          const rooms = Math.ceil(roomCounts[key] / room.sleeps);
           return (
             <div className="bk-room-row" key={key}>
               <span className="bk-lead">{label}{rooms > 0 && <span className="bk-tiny bk-room-count">{rooms} {rooms === 1 ? "room" : "rooms"}</span>}</span>
@@ -549,8 +550,8 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
             <div className="bk-hr" />
             <div className="bk-pl"><span>Trek cost — adults ({adults})</span><b>{rupees(adults * adultUnit)}</b></div>
             {children > 0 && <div className="bk-pl"><span>Trek cost — children ({children})</span><b>{rupees(children * childUnit)}</b></div>}
-            {roomLines.map(({ label, quantity, unit }) => (
-              <div className="bk-pl" key={label}><span>{label} × {quantity}</span><b>{rupees(unit * quantity)}</b></div>
+            {roomLines.map(({ id, label, quantity, unit }) => (
+              <div className="bk-pl" key={id}><span>{label} × {quantity}</span><b>{rupees(unit * quantity)}</b></div>
             ))}
             {addons.filter((a) => addonOn[a.id]).map((a) => <div className="bk-pl" key={a.id}><span>{a.name}</span><b>{rupees(a.price * pax)}</b></div>)}
             {boarding && <div className="bk-pl"><span>Boarding — {boarding.name}</span><b>{rupees(boarding.price * pax)}</b></div>}

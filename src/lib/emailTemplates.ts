@@ -1,4 +1,4 @@
-import { ROOM_TYPES, type RoomLine, type RoomPricing } from "./tripCost";
+import { roomLineLabel, type RoomLine, type RoomPricing } from "./tripCost";
 import { escapeHtml } from "./html";
 import { site } from "../data/site";
 
@@ -220,7 +220,7 @@ function receiptRow(label: string, qty: number, unit: number): string {
 
 export function bookingConfirmed(base: string, b: BookingEmail): Rendered {
   const hasItems = b.priceAdult != null && b.adults != null;
-  const roomRows = (b.roomLines ?? []).map((line) => receiptRow(ROOM_TYPES.find((type) => type.key === line.sharing)?.label ?? "Room sharing", line.quantity, line.rate)).join("");
+  const roomRows = (b.roomLines ?? []).map((line) => receiptRow(esc(roomLineLabel(line)), line.quantity, line.rate)).join("");
   const trekRows = hasItems ? receiptRow("Adults", b.adults ?? 0, b.priceAdult ?? 0) + receiptRow("Children", b.children ?? 0, b.priceChild ?? 0) : "";
   // Before 0042 a room rate replaced the trek price, so those receipts list room lines only.
   const itemRows = !roomRows ? trekRows : b.roomPricing === "add_on" ? trekRows + roomRows : roomRows;
