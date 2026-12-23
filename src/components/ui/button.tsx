@@ -11,7 +11,8 @@ const buttonVariants = cva(
       variant: {
         // btn-primary carries the brand orange + hover slide-to-dark animation.
         primary: "btn-primary",
-        secondary: "border border-line bg-transparent text-ink hover:border-primary hover:bg-primary hover:text-white",
+        // No bg-transparent: Bootstrap (public site) marks it !important, which hides the hover colour.
+        secondary: "border border-line text-ink hover:border-primary hover:bg-primary hover:text-white",
         ghost: "text-ink hover:bg-slate-100",
         danger: "bg-red-600 text-white hover:bg-red-700",
       },
