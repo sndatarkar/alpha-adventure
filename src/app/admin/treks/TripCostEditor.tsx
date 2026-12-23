@@ -3,7 +3,8 @@
 import { notifyError } from "@/lib/formErrors";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ROOM_TYPES, type TripCostForm } from "@/lib/tripCost";
+import { DEFAULT_ROOM_SELECTION, ROOM_TYPES, type TripCostForm } from "@/lib/tripCost";
+import RoomSelectionFields from "./RoomSelectionFields";
 import { saveTripCost } from "./actions";
 
 const inputClass = "w-full rounded-lg border border-line px-3 py-2 text-sm";
@@ -85,6 +86,7 @@ export function RoomRateFields({ value, setValue }: { value: TripCostForm; setVa
           </tbody>
         </table>
       </div>
+      <RoomSelectionFields value={value.selection ?? DEFAULT_ROOM_SELECTION} rates={value.rates} onChange={(selection) => setValue({ ...value, selection })} />
       <label className="block space-y-1 text-sm font-semibold">
         <span>Pricing notes</span>
         <textarea className={inputClass} rows={3} value={value.notes} onChange={(event) => setValue({ ...value, notes: event.target.value })} />

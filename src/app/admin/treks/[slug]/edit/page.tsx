@@ -41,6 +41,7 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
         single: { selling: priceInput(cost.rates.single.selling), discounted: priceInput(cost.rates.single.discounted) },
       },
       notes: cost.notes,
+      selection: cost.selection,
       addons: (addons.data ?? []).map((addon) => ({ ...addon, price: priceInput(addon.price) })),
     },
     title: t.title ?? "",

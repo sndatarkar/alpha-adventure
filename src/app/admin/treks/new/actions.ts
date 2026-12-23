@@ -125,7 +125,7 @@ export async function createTrek(raw: unknown): Promise<Result> {
       hero_image: t.hero_image,
       base_price: toPaise(t.base_price),
       ...(t.tripCost && (t.tripCost.notes || Object.values(t.tripCost.rates).some(rate => rate.selling !== null))
-        ? { trip_cost: { rates: t.tripCost.rates, notes: t.tripCost.notes } }
+        ? { trip_cost: { rates: t.tripCost.rates, notes: t.tripCost.notes, selection: t.tripCost.selection } }
         : {}),
       difficulty: t.difficulty,
       status: t.status,
