@@ -84,7 +84,7 @@ export function RoomRateFields({ value, setValue }: { value: TripCostForm; setVa
               <th scope="col" className="w-20 p-2">Sleeps</th>
               <th scope="col" className="w-28 p-2">Selling cost</th>
               <th scope="col" className="w-32 p-2">Discounted cost</th>
-              <th scope="col" className="w-24 p-2"><span className="sr-only">Remove</span></th>
+              <th scope="col" className="w-32 p-2"><span className="sr-only">Remove</span></th>
             </tr></thead>
             <tbody>
               {rooms.map((room, index) => {
