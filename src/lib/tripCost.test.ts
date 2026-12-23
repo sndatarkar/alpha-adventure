@@ -52,3 +52,21 @@ describe("booking total (mirrors price_booking, migration 0042)", () => {
     expect(bookingTotal({ ...base, adults: 2, children: 1, childUnit: 100 })).toBe(500);
   });
 });
+
+describe("default room selection", () => {
+  const input = { rates, notes: "", addons: [] };
+  const manual = (room: string) => ({ mode: "manual", rule: "lowest", room });
+
+  it("falls back to no default when missing or malformed", () => {
+    const none = { mode: "manual", rule: "lowest", room: null };
+    expect(tripCostInput.parse(input).selection).toEqual(none);
+    expect(readTripCost(null).selection).toEqual(none);
+    expect(readTripCost({ selection: { mode: "surprise" } }).selection).toEqual(none);
+  });
+
+  it("only accepts a starting room that has a price", () => {
+    expect(tripCostInput.safeParse({ ...input, selection: manual("double") }).success).toBe(true);
+    const bad = tripCostInput.safeParse({ ...input, selection: manual("single") });
+    expect(bad.error?.issues[0].message).toBe("Choose a starting room that has a selling price.");
+  });
+});

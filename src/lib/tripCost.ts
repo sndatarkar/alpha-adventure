@@ -32,22 +32,37 @@ export function bookingTotal(parts: {
   return trekCost + roomTotal + parts.addonsTotal + parts.boardingTotal;
 }
 
+const roomSelection = z.object({
+  mode: z.enum(["auto", "manual"]),
+  rule: z.enum(["lowest", "best_fit"]),
+  room: z.enum(["triple", "double", "single"]).nullable(),
+});
+/** How checkout pre-fills rooms: auto uses `rule`; manual uses `room`, where null means guests choose. */
+export type RoomSelection = z.infer<typeof roomSelection>;
+export const DEFAULT_ROOM_SELECTION: RoomSelection = { mode: "manual", rule: "lowest", room: null };
+
 export const tripCostInput = z.object({
   rates: z.object({ triple: rate, double: rate, single: rate }),
   notes: z.string().trim().max(2000),
   addons: z.array(z.object({ id: z.string().uuid().optional(), name, price: amount })).max(20),
+  selection: roomSelection.default(DEFAULT_ROOM_SELECTION),
 }).refine(({ addons }) => {
   const ids = addons.flatMap(({ id }) => id ? [id] : []);
   return new Set(ids).size === ids.length;
-}, "Each existing add-on can appear only once.");
+}, "Each existing add-on can appear only once.").refine(
+  ({ rates, selection }) => selection.mode !== "manual" || selection.room === null || rates[selection.room].selling !== null,
+  "Choose a starting room that has a selling price.",
+);
 
 export type TripCostForm = z.input<typeof tripCostInput>;
-export type TripCost = Pick<z.output<typeof tripCostInput>, "rates" | "notes">;
-export type StoredTripCost = { rates?: TripCost["rates"]; notes?: string; rows?: (Partial<Record<RoomType, number | null>> & { route?: string; note?: string })[] };
+export type TripCost = Pick<z.output<typeof tripCostInput>, "rates" | "notes" | "selection">;
+export type StoredTripCost = { rates?: TripCost["rates"]; notes?: string; selection?: unknown; rows?: (Partial<Record<RoomType, number | null>> & { route?: string; note?: string })[] };
 
 export function readTripCost(cost?: StoredTripCost | null): TripCost {
   const legacy = cost?.rows?.[0];
+  const selection = roomSelection.safeParse(cost?.selection);
   return {
+    selection: selection.success ? selection.data : DEFAULT_ROOM_SELECTION,
     notes: cost?.notes ?? "",
     rates: cost?.rates ?? {
       triple: { selling: legacy?.triple ?? null, discounted: null },
