@@ -850,7 +850,7 @@ function TrekDetailModal({ detail, onClose }: { detail: TrekDetail | null; onClo
                 <div className="divide-y divide-line">
                   {detail.boarding.map((b, i) => (
                     <div key={i} className="py-2">
-                      <div className="flex items-center justify-between text-sm"><span className="font-medium text-ink">{b.name}</span><span className="font-semibold text-primary">{b.price ? `${money(b.price)} / traveller` : "Free"}</span></div>
+                      <div className="flex items-center justify-between text-sm"><span className="font-medium text-ink">{b.name}</span><span className="font-semibold text-primary">{b.price ? `${money(b.price)} / traveller` : "Included"}</span></div>
                       {b.subtext && <p className="mt-0.5 text-xs text-gray-500">{b.subtext}</p>}
                     </div>
                   ))}

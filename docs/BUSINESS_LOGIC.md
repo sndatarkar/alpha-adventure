@@ -48,6 +48,12 @@ tax/booking engine exists — see the "Absent" section.
   `toLocaleString("en-IN")`. No discounts, GST, per-person math, or currency
   conversion. To change a price, edit the data file.
 
+## Boarding points
+The first point (lowest `position`) is checkout's default and is part of the trek
+cost: saving a trek always stores its price at 0 (`boardingListSchema`). Other
+points add their price per traveller. A trek not saved since this rule keeps the
+price it had, and checkout keeps showing it, until an admin saves the trek.
+
 ## Room sharing options
 Each trek has its own list in `trip_cost.rooms` (up to 20): id, name, sleeps,
 selling and discounted price in paise. An option without a selling price is

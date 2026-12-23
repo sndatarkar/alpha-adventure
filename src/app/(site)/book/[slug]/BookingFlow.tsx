@@ -136,13 +136,14 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const hasB = boardingLocations.length > 0;
   const boarding = boardingLocations.find((b) => b.id === selectedBoardingId) ?? boardingLocations[0];
   const boardingId = boarding?.id;
+  const pickupCharge = boarding ? boarding.price * pax : 0;
   const hasExtras = hasRoomRates || addons.length > 0;
   const visibleSteps = STEPS.map((_, i) => i).filter(i => (i !== 1 || hasB) && (i !== 4 || hasExtras));
   const stepNo = (i: number) => visibleSteps.indexOf(i) + 1;
   const stepTotal = visibleSteps.length;
   const addonsTotal = addons.reduce((s, a) => s + (addonOn[a.id] ? a.price * pax : 0), 0);
   // Room-sharing rates are charged on top of the trek price (mirrors price_booking, migration 0042).
-  const total = serverTotal ?? bookingTotal({ adults, children, adultUnit, childUnit, roomLines, addonsTotal, boardingTotal: boarding ? boarding.price * pax : 0 });
+  const total = serverTotal ?? bookingTotal({ adults, children, adultUnit, childUnit, roomLines, addonsTotal, boardingTotal: pickupCharge });
   // Deposit option — mirrors the server's resolveCharge exactly, so the split
   // shown here is the split that will be charged. Only a real partial qualifies.
   const depositCharge = resolveCharge(total, "deposit", { type: trek.deposit_type, value: trek.deposit_value });
@@ -430,11 +431,11 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
                 {/* ponytail: display-only; add an ack checkbox only if the client later asks */}
                 <div className="bk-boarding-notices">
                   {boardingNotice && !/^lorem ipsum\b/i.test(boardingNotice) && <div className="bk-note"><InfoIcon /> <span>{boardingNotice}</span></div>}
-                  <div className="bk-note"><InfoIcon /> <span>Pickup charges are non-refundable under our <a href="/cancellation-policy" target="_blank" rel="noreferrer">cancellation policy</a>. {boarding ? `Total pickup charge for your group: ${rupees(boarding.price * pax)}.` : "Select a boarding point to see your group’s pickup charge."}</span></div>
+                  <div className="bk-note"><InfoIcon /> <span>Pickup charges are non-refundable under our <a href="/cancellation-policy" target="_blank" rel="noreferrer">cancellation policy</a>. {!boarding ? "Select a boarding point to see your group’s pickup charge." : boarding.price === 0 ? "This boarding point is included in the trek cost." : `Total pickup charge for your group: ${rupees(boarding.price * pax)}.`}</span></div>
                 </div>
                 {boardingLocations.map((b) => (
                   <button key={b.id} type="button" className="bk-opt" aria-checked={boardingId === b.id} onClick={() => { setSelectedBoardingId(b.id); resetDraft(); }}>
-                    <span className="bk-radio" /><span className="bk-m"><div className="bk-lead">{b.name}</div>{b.subtext?.trim() && b.subtext.trim().toLowerCase() !== b.name.trim().toLowerCase() && <div className="bk-tiny">{b.subtext}</div>}</span><span className="bk-price">{rupees(b.price)}</span>
+                    <span className="bk-radio" /><span className="bk-m"><div className="bk-lead">{b.name}</div>{b.subtext?.trim() && b.subtext.trim().toLowerCase() !== b.name.trim().toLowerCase() && <div className="bk-tiny">{b.subtext}</div>}</span><span className="bk-price">{b.price === 0 ? "Included" : rupees(b.price)}</span>
                   </button>
                 ))}
                 <Foot back={{ onClick: () => go(0) }} next={{ label: "Continue", onClick: () => go(2), disabled: !boardingId }} />
@@ -539,7 +540,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
                     </span>
                   </button>
                 </>)}
-                {(payingDeposit || boarding) && <div className="bk-note"><InfoIcon /> <span>Non-refundable as per our <a href="/cancellation-policy" target="_blank" rel="noreferrer">cancellation policy</a>: {[payingDeposit && `your ${rupees(depositAmount)} deposit`, boarding && `the ${rupees(boarding.price * pax)} pickup charge`].filter(Boolean).join(" and ")}.{payingDeposit ? ` The ${rupees(balanceAmount)} balance is due${balanceDueDate ? ` by ${balanceDueDate}` : ""}.` : ""}</span></div>}
+                {(payingDeposit || pickupCharge > 0) && <div className="bk-note"><InfoIcon /> <span>Non-refundable as per our <a href="/cancellation-policy" target="_blank" rel="noreferrer">cancellation policy</a>: {[payingDeposit && `your ${rupees(depositAmount)} deposit`, pickupCharge > 0 && `the ${rupees(pickupCharge)} pickup charge`].filter(Boolean).join(" and ")}.{payingDeposit ? ` The ${rupees(balanceAmount)} balance is due${balanceDueDate ? ` by ${balanceDueDate}` : ""}.` : ""}</span></div>}
                 <button className="bk-btn bk-btn-primary bk-btn-block" disabled={busy || verifying} aria-busy={busy} onClick={() => doPay(allowsDeposit ? payChoice : "full")}>{verifying ? "Confirming payment…" : busy ? "Processing…" : coins === (payingDeposit ? depositAmount : total) ? "Confirm with Travel Coins" : `Pay ${payingDeposit ? "advance " : ""}${rupees((payingDeposit ? depositAmount : total) - coins)}`}</button>
               </Panel>
             )}
@@ -560,7 +561,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
               <div className="bk-pl" key={id}><span>{label} × {quantity}</span><b>{unit === 0 ? "Included" : rupees(unit * quantity)}</b></div>
             ))}
             {addons.filter((a) => addonOn[a.id]).map((a) => <div className="bk-pl" key={a.id}><span>{a.name}</span><b>{rupees(a.price * pax)}</b></div>)}
-            {boarding && <div className="bk-pl"><span>Boarding — {boarding.name}</span><b>{rupees(boarding.price * pax)}</b></div>}
+            {boarding && <div className="bk-pl"><span>Boarding — {boarding.name}</span><b>{pickupCharge === 0 ? "Included" : rupees(pickupCharge)}</b></div>}
             <div className="bk-pl"><span>Taxes &amp; fees</span><b>Included</b></div>
             <div className="bk-hr" />
             <div className="bk-total"><span className="bk-t">Total</span><span className="bk-v">{rupees(total)}</span></div>

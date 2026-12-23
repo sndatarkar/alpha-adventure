@@ -13,7 +13,8 @@ export const boardingSchema = z.object({
 });
 
 // Cap server-side too — the UI hides "Add" at MAX_BOARDING but the client is untrusted.
-export const boardingListSchema = z.array(boardingSchema).default([]).transform((a) => a.slice(0, MAX_BOARDING));
+// The first point is checkout's default; the trek cost already covers it, so it is always saved at 0.
+export const boardingListSchema = z.array(boardingSchema).default([]).transform((a) => a.slice(0, MAX_BOARDING).map((r, i) => (i === 0 ? { ...r, price: 0 } : r)));
 
 export type BoardingInput = z.infer<typeof boardingSchema>;
 
