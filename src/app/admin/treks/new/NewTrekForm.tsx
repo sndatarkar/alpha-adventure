@@ -21,7 +21,7 @@ import { createTrek } from "./actions";
 import ImageField from "@/app/admin/ImageField";
 import BoardingEditor, { boardingPayload, type BoardingRow } from "../BoardingEditor";
 import { RoomRateFields } from "../TripCostEditor";
-import type { TripCostForm } from "@/lib/tripCost";
+import { DEFAULT_ROOMS, DEFAULT_ROOM_SELECTION, includedRoomId, type TripCostForm } from "@/lib/tripCost";
 import DepositEditor, { depositPayload, DEFAULT_DEPOSIT, type DepositState } from "../DepositEditor";
 
 const inp = "w-full rounded-[10px] border border-line bg-slate-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15";
@@ -163,12 +163,8 @@ export default function NewTrekForm() {
   const [boarding, setBoarding] = useState<BoardingRow[]>([]);
   const [boardingDisclaimer, setBoardingDisclaimer] = useState("");
   const [rooms, setRooms] = useState<TripCostForm>({
-    rates: {
-      triple: { selling: "", discounted: "" },
-      double: { selling: "", discounted: "" },
-      single: { selling: "", discounted: "" },
-    },
-    notes: "", addons: [],
+    rooms: DEFAULT_ROOMS,
+    notes: "", addons: [], selection: DEFAULT_ROOM_SELECTION,
   });
   const [deposit, setDeposit] = useState<DepositState>(DEFAULT_DEPOSIT);
   const [departures, setDepartures] = useState<Dep[]>([{ start_date: "", end_date: "", start_time: "", capacity: "30", price_override: "", status: "open" }]);
@@ -187,7 +183,7 @@ export default function NewTrekForm() {
   const pct = Math.round((doneCount / essentials.length) * 100);
   const basicsCount = essentials.slice(0, 4).filter(Boolean).length + (Number(basePrice) > 0 ? 1 : 0);
   const sectionDone: Record<string, boolean> = {
-    "s-rooms": Object.values(rooms.rates).some(rate => rate.selling !== ""),
+    "s-rooms": rooms.rooms.some(room => room.selling !== "") || Boolean(includedRoomId(rooms.selection)),
     "s-basics": essentials.slice(0, 7).every(Boolean),
     "s-itin": itinerary.some((d) => d.title.trim()) || !!brochureUrl.trim(),
     "s-faq": faqs.some((q) => q.question.trim() && q.answer.trim()),

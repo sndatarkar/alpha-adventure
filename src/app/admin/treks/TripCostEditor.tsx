@@ -1,9 +1,10 @@
 "use client";
 
 import { notifyError } from "@/lib/formErrors";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ROOM_TYPES, type TripCostForm } from "@/lib/tripCost";
+import { DEFAULT_ROOM_SELECTION, MAX_ROOM_OPTIONS, includedRoomId, type RoomOptionForm, type TripCostForm } from "@/lib/tripCost";
+import RoomSelectionFields from "./RoomSelectionFields";
 import { saveTripCost } from "./actions";
 
 const inputClass = "w-full rounded-lg border border-line px-3 py-2 text-sm";
@@ -57,38 +58,63 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
 }
 
 export function RoomRateFields({ value, setValue }: { value: TripCostForm; setValue: (next: TripCostForm) => void }) {
+  const [addedId, setAddedId] = useState<string>();
+  const addButton = useRef<HTMLButtonElement>(null);
+  const { rooms } = value;
+  const selection = value.selection ?? DEFAULT_ROOM_SELECTION;
+  const included = includedRoomId(selection);
+  const update = (id: string, patch: Partial<RoomOptionForm>) =>
+    setValue({ ...value, rooms: rooms.map((room) => room.id === id ? { ...room, ...patch } : room) });
+  function add() {
+    const id = crypto.randomUUID();
+    setAddedId(id);
+    setValue({ ...value, rooms: [...rooms, { id, name: "", sleeps: "", selling: "", discounted: "" }] });
+  }
+  function remove(id: string) {
+    setValue({
+      ...value, rooms: rooms.filter((room) => room.id !== id),
+      selection: selection.room === id ? { ...selection, room: null } : selection,
+    });
+    addButton.current?.focus(); // the pressed button disappears with its row
+  }
+
   return (
-    <>
-      <p className="text-sm text-gray-600">Enter the extra charge per traveller in rupees. Leave unavailable room types blank. Enter 0 for an included option. A discount replaces the selling price.</p>
-      <div className="overflow-x-auto rounded-lg border border-line">
-        <table className="w-full min-w-[360px] text-left text-sm">
-          <thead className="bg-page"><tr>
-            <th scope="col" className="p-2">Room sharing</th>
-            <th scope="col" className="p-2">Selling cost</th>
-            <th scope="col" className="p-2">Discounted cost</th>
-          </tr></thead>
-          <tbody>
-            {ROOM_TYPES.map(({ key, label }) => (
-              <tr key={key} className="border-t border-line">
-                <th scope="row" className="p-2 font-medium">{label}</th>
-                {(["selling", "discounted"] as const).map((field) => (
-                  <td key={field} className="p-2">
-                    <input className={inputClass} inputMode="decimal" aria-label={`${label} ${field} cost`}
-                      value={value.rates[key][field]} onChange={(event) => setValue({
-                        ...value,
-                        rates: { ...value.rates, [key]: { ...value.rates[key], [field]: event.target.value } },
-                      })} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div className="space-y-4">
+      <p className="text-sm text-gray-600">Add as many sharing options as this trek needs. Enter the extra charge per traveller in rupees. Leave the selling cost blank to hide an option, or enter 0 if it is included. A discount replaces the selling price. The default room has no extra charge.</p>
+      {rooms.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full min-w-[600px] table-fixed text-left text-sm">
+            <thead className="bg-page"><tr>
+              <th scope="col" className="p-2">Room sharing</th>
+              <th scope="col" className="w-20 p-2">Sleeps</th>
+              <th scope="col" className="w-28 p-2">Selling cost</th>
+              <th scope="col" className="w-32 p-2">Discounted cost</th>
+              <th scope="col" className="w-32 p-2"><span className="sr-only">Remove</span></th>
+            </tr></thead>
+            <tbody>
+              {rooms.map((room, index) => {
+                const label = room.name.trim() || `Option ${index + 1}`;
+                return (
+                  <tr key={room.id} className="border-t border-line">
+                    <td className="p-2"><input className={inputClass} autoFocus={room.id === addedId} maxLength={60} placeholder="Quad sharing" aria-label={`Sharing option ${index + 1} name`} value={room.name} onChange={(event) => update(room.id, { name: event.target.value })} /></td>
+                    <td className="p-2"><input className={inputClass} inputMode="numeric" maxLength={2} placeholder="4" aria-label={`${label} sleeps`} value={room.sleeps} onChange={(event) => update(room.id, { sleeps: event.target.value })} /></td>
+                    {room.id === included ? <td colSpan={2} className="p-2 text-gray-600">Included in trek cost</td> : (["selling", "discounted"] as const).map((field) => (
+                      <td key={field} className="p-2"><input className={inputClass} inputMode="decimal" aria-label={`${label} ${field} cost`} value={room[field]} onChange={(event) => update(room.id, { [field]: event.target.value })} /></td>
+                    ))}
+                    <td className="p-2"><Button type="button" variant="secondary" size="sm" aria-label={`Remove ${label}`} onClick={() => remove(room.id)}>Remove</Button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Button ref={addButton} type="button" variant="secondary" size="sm" disabled={rooms.length >= MAX_ROOM_OPTIONS} onClick={add}>Add sharing option</Button>
+      <RoomSelectionFields value={selection} rooms={rooms} onChange={(next) => setValue({ ...value, selection: next })} />
       <label className="block space-y-1 text-sm font-semibold">
         <span>Pricing notes</span>
         <textarea className={inputClass} rows={3} value={value.notes} onChange={(event) => setValue({ ...value, notes: event.target.value })} />
       </label>
-    </>
+    </div>
   );
 }

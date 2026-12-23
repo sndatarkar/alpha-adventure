@@ -10,10 +10,16 @@ export const boardingSchema = z.object({
   name: z.string().trim().min(1, "Boarding name required").max(120),
   subtext: z.string().trim().max(200).optional().or(z.literal("")),
   price: z.coerce.number().min(0).max(1_000_000), // ₹ per traveller, converted to paise on save
+  is_default: z.boolean().default(false), // selected first at checkout
 });
 
 // Cap server-side too — the UI hides "Add" at MAX_BOARDING but the client is untrusted.
-export const boardingListSchema = z.array(boardingSchema).default([]).transform((a) => a.slice(0, MAX_BOARDING));
+// At most one default. The trek cost already covers it, so it is always saved at 0.
+export const boardingListSchema = z.array(boardingSchema).default([]).transform((a) => {
+  const rows = a.slice(0, MAX_BOARDING);
+  const chosen = rows.findIndex((r) => r.is_default);
+  return rows.map((r, i) => (i === chosen ? { ...r, price: 0 } : { ...r, is_default: false }));
+});
 
 export type BoardingInput = z.infer<typeof boardingSchema>;
 
@@ -34,7 +40,7 @@ export async function reconcileBoarding(admin: SupabaseClient, trekId: string, r
   if (delErr) console.error("[boarding] delete:", delErr.message);
 
   const toRow = (r: BoardingInput, position: number) => ({
-    trek_id: trekId, name: r.name, subtext: blank(r.subtext), price: toPaise(r.price), position,
+    trek_id: trekId, name: r.name, subtext: blank(r.subtext), price: toPaise(r.price), is_default: r.is_default, position,
   });
   const updates = rows.flatMap((r, i) => (r.id && have.has(r.id) ? [{ id: r.id, ...toRow(r, i) }] : []));
   const inserts = rows.flatMap((r, i) => (r.id && have.has(r.id) ? [] : [toRow(r, i)]));

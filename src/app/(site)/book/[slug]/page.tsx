@@ -44,7 +44,7 @@ export default async function BookPage(props: { params: Promise<{ slug: string }
       .order("position", { ascending: true }),
     supabase.auth.getUser(),
     supabase.from("team_members").select("id,name").eq("active", true).order("position", { ascending: true }),
-    supabase.from("trek_boarding_locations").select("id,name,subtext,price").eq("trek_id", trek.id).order("position", { ascending: true }),
+    supabase.from("trek_boarding_locations").select("id,name,subtext,price,is_default").eq("trek_id", trek.id).order("position", { ascending: true }),
     supabase.from("treks").select("trip_cost").eq("id", trek.id).maybeSingle(),
   ]);
   const tripCost = readTripCost(tripPricing?.trip_cost as StoredTripCost | null);

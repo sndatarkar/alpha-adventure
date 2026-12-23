@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/app/admin/data";
-import { readTripCost, type StoredTripCost } from "@/lib/tripCost";
+import { readTripCost, roomsToForm, type StoredTripCost } from "@/lib/tripCost";
 import TrekEditForm from "../../TrekEditForm";
 
 export const metadata = { title: "Edit trek", robots: { index: false, follow: false } };
@@ -24,24 +24,20 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     admin.from("itinerary_days").select("day_no,title,description,image,trek_distance,trek_duration,drive_distance,drive_duration,altitude_gain,altitude_loss,meals").eq("trek_id", t.id).order("day_no"),
     admin.from("trek_faqs").select("question,answer").eq("trek_id", t.id).order("sort"),
     admin.from("trek_gallery").select("image_url,caption").eq("trek_id", t.id).order("sort_order"),
-    admin.from("trek_boarding_locations").select("id,name,subtext,price").eq("trek_id", t.id).order("position"),
+    admin.from("trek_boarding_locations").select("id,name,subtext,price,is_default").eq("trek_id", t.id).order("position"),
     admin.from("treks").select("hero_slides").eq("id", t.id).maybeSingle(),
     admin.from("treks").select("trip_cost").eq("id", t.id).single(),
     admin.from("trek_addons").select("id,name,price").eq("trek_id", t.id).eq("active", true).order("position").order("id"),
   ]);
   const cost = readTripCost(tripCost.data?.trip_cost as StoredTripCost | null);
-  const priceInput = (paise: number | null) => paise === null ? "" : String(paise / 100);
 
   const initial = {
     slug: t.slug,
     tripCost: tripCost.error || addons.error ? null : {
-      rates: {
-        triple: { selling: priceInput(cost.rates.triple.selling), discounted: priceInput(cost.rates.triple.discounted) },
-        double: { selling: priceInput(cost.rates.double.selling), discounted: priceInput(cost.rates.double.discounted) },
-        single: { selling: priceInput(cost.rates.single.selling), discounted: priceInput(cost.rates.single.discounted) },
-      },
+      rooms: roomsToForm(cost.rooms),
       notes: cost.notes,
-      addons: (addons.data ?? []).map((addon) => ({ ...addon, price: priceInput(addon.price) })),
+      selection: cost.selection,
+      addons: (addons.data ?? []).map((addon) => ({ ...addon, price: String(addon.price / 100) })),
     },
     title: t.title ?? "",
     summary: t.summary ?? "",
@@ -92,7 +88,7 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     })),
     faqs: (faq.data ?? []).map((q) => ({ question: q.question ?? "", answer: q.answer ?? "" })),
     gallery: (gal.data ?? []).map((g) => ({ image_url: g.image_url ?? "", caption: g.caption ?? "" })),
-    boarding: (brd.data ?? []).map((b) => ({ id: b.id as string, name: b.name ?? "", subtext: b.subtext ?? "", price: String(Math.round((b.price ?? 0) / 100)) })),
+    boarding: (brd.data ?? []).map((b) => ({ id: b.id as string, name: b.name ?? "", subtext: b.subtext ?? "", price: String(Math.round((b.price ?? 0) / 100)), is_default: Boolean(b.is_default) })),
     boarding_disclaimer: t.boarding_disclaimer ?? "",
     // percent => whole number; flat => paise shown as rupees
     deposit: {

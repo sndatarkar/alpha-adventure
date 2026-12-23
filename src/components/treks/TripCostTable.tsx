@@ -1,7 +1,7 @@
-import { formatTripPrice, type RoomType, type StoredTripCost, type TripCost } from "@/lib/tripCost";
+import { formatTripPrice, type StoredTripCost, type TripCost } from "@/lib/tripCost";
 import styles from "./TripCostTable.module.css";
 
-const rooms: RoomType[] = ["double", "triple", "single"];
+const rooms = ["double", "triple", "single"] as const;
 
 export default function TripCostTable({ cost, routes = [] }: {
   cost: TripCost;
@@ -15,12 +15,11 @@ export default function TripCostTable({ cost, routes = [] }: {
         <table aria-label="Room charges per traveller">
           <thead><tr><th scope="col">Room sharing</th><th scope="col">Extra per person</th></tr></thead>
           <tbody>
-            {rooms.map(key => {
-              const { selling, discounted } = cost.rates[key];
+            {cost.rooms.map(({ id, name, selling, discounted }) => {
               if (selling == null) return null;
               return (
-                <tr key={key}>
-                  <th scope="row">{key} sharing</th>
+                <tr key={id}>
+                  <th scope="row">{name}</th>
                   <td>{formatTripPrice(discounted ?? selling)}</td>
                 </tr>
               );
