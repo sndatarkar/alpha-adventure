@@ -24,7 +24,7 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     admin.from("itinerary_days").select("day_no,title,description,image,trek_distance,trek_duration,drive_distance,drive_duration,altitude_gain,altitude_loss,meals").eq("trek_id", t.id).order("day_no"),
     admin.from("trek_faqs").select("question,answer").eq("trek_id", t.id).order("sort"),
     admin.from("trek_gallery").select("image_url,caption").eq("trek_id", t.id).order("sort_order"),
-    admin.from("trek_boarding_locations").select("id,name,subtext,price").eq("trek_id", t.id).order("position"),
+    admin.from("trek_boarding_locations").select("id,name,subtext,price,is_default").eq("trek_id", t.id).order("position"),
     admin.from("treks").select("hero_slides").eq("id", t.id).maybeSingle(),
     admin.from("treks").select("trip_cost").eq("id", t.id).single(),
     admin.from("trek_addons").select("id,name,price").eq("trek_id", t.id).eq("active", true).order("position").order("id"),
@@ -88,7 +88,7 @@ export default async function EditTrekPage(props: { params: Promise<{ slug: stri
     })),
     faqs: (faq.data ?? []).map((q) => ({ question: q.question ?? "", answer: q.answer ?? "" })),
     gallery: (gal.data ?? []).map((g) => ({ image_url: g.image_url ?? "", caption: g.caption ?? "" })),
-    boarding: (brd.data ?? []).map((b) => ({ id: b.id as string, name: b.name ?? "", subtext: b.subtext ?? "", price: String(Math.round((b.price ?? 0) / 100)) })),
+    boarding: (brd.data ?? []).map((b) => ({ id: b.id as string, name: b.name ?? "", subtext: b.subtext ?? "", price: String(Math.round((b.price ?? 0) / 100)), is_default: Boolean(b.is_default) })),
     boarding_disclaimer: t.boarding_disclaimer ?? "",
     // percent => whole number; flat => paise shown as rupees
     deposit: {

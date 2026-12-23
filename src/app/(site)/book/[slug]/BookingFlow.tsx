@@ -21,7 +21,7 @@ type Addon = { id: string; name: string; price: number };
 type Gender = "male" | "female" | "other" | "prefer_not_to_say";
 type Traveller = { full_name: string; age: string; gender: Gender | ""; emergency_contact_phone?: string };
 type TeamMember = { id: string; name: string };
-type Boarding = { id: string; name: string; subtext: string | null; price: number };
+type Boarding = { id: string; name: string; subtext: string | null; price: number; is_default: boolean };
 type Pay = "auth" | "pay";
 
 const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN");
@@ -134,7 +134,10 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   // Step numbers are fixed (0 Departure, 1 Boarding, 2 Travellers, 3 Details, 4 Extras, 5 Pay, 6 done);
   // Keep internal IDs stable while numbering only the steps shown for this trek.
   const hasB = boardingLocations.length > 0;
-  const boarding = boardingLocations.find((b) => b.id === selectedBoardingId) ?? boardingLocations[0];
+  // The guest's pick, else the trek's default, else the only point there is. Otherwise they must choose.
+  const boarding = boardingLocations.find((b) => b.id === selectedBoardingId)
+    ?? boardingLocations.find((b) => b.is_default)
+    ?? (boardingLocations.length === 1 ? boardingLocations[0] : undefined);
   const boardingId = boarding?.id;
   const pickupCharge = boarding ? boarding.price * pax : 0;
   const hasExtras = hasRoomRates || addons.length > 0;

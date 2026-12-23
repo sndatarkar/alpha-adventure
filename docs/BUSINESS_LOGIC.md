@@ -49,10 +49,11 @@ tax/booking engine exists — see the "Absent" section.
   conversion. To change a price, edit the data file.
 
 ## Boarding points
-The first point (lowest `position`) is checkout's default and is part of the trek
-cost: saving a trek always stores its price at 0 (`boardingListSchema`). Other
-points add their price per traveller. A trek not saved since this rule keeps the
-price it had, and checkout keeps showing it, until an admin saves the trek.
+An admin can mark any one point as the default (`is_default`, migration 0047).
+Checkout preselects it, and it is part of the trek cost: saving always stores its
+price at 0 (`boardingListSchema`). Other points add their price per traveller.
+With no default, guests must choose, unless the trek has only one point. Points
+saved before 0047 are not marked and keep their prices.
 
 ## Room sharing options
 Each trek has its own list in `trip_cost.rooms` (up to 20): id, name, sleeps,
