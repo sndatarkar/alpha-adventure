@@ -363,7 +363,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
           return (
             <div className="bk-room-row" key={key}>
               <span className="bk-lead">{label}{rooms > 0 && <span className="bk-tiny bk-room-count">{rooms} {rooms === 1 ? "room" : "rooms"}</span>}</span>
-              <span className="bk-price">{rupees(rate)} <span className="bk-tiny">/ person</span></span>
+              <span className="bk-price">{rate === 0 ? "Included" : <>{rupees(rate)} <span className="bk-tiny">/ person</span></>}</span>
               <div className="bk-stepc">
                 <button type="button" aria-label={`Remove traveller from ${label}`} disabled={!roomCounts[key]} onClick={() => changeRoomCount(key, -1)}>−</button>
                 <span className="bk-n">{roomCounts[key]}</span>
@@ -557,7 +557,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
             <div className="bk-pl"><span>Trek cost — adults ({adults})</span><b>{rupees(adults * adultUnit)}</b></div>
             {children > 0 && <div className="bk-pl"><span>Trek cost — children ({children})</span><b>{rupees(children * childUnit)}</b></div>}
             {roomLines.map(({ id, label, quantity, unit }) => (
-              <div className="bk-pl" key={id}><span>{label} × {quantity}</span><b>{rupees(unit * quantity)}</b></div>
+              <div className="bk-pl" key={id}><span>{label} × {quantity}</span><b>{unit === 0 ? "Included" : rupees(unit * quantity)}</b></div>
             ))}
             {addons.filter((a) => addonOn[a.id]).map((a) => <div className="bk-pl" key={a.id}><span>{a.name}</span><b>{rupees(a.price * pax)}</b></div>)}
             {boarding && <div className="bk-pl"><span>Boarding — {boarding.name}</span><b>{rupees(boarding.price * pax)}</b></div>}

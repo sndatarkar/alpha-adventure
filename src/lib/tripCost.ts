@@ -60,7 +60,7 @@ const roomSelection = z.object({
 export type RoomSelection = z.infer<typeof roomSelection>;
 export const DEFAULT_ROOM_SELECTION: RoomSelection = { mode: "manual", rule: "lowest", room: null };
 
-export const tripCostInput = z.object({
+const tripCostFields = z.object({
   rooms: z.array(roomOption).max(MAX_ROOM_OPTIONS, `Add up to ${MAX_ROOM_OPTIONS} sharing options.`),
   notes: z.string().trim().max(2000),
   addons: z.array(z.object({ id: z.string().uuid().optional(), name, price: amount })).max(20),
@@ -74,12 +74,24 @@ export const tripCostInput = z.object({
   "Give each sharing option a different name.",
 ).refine(
   ({ rooms, selection }) => selection.mode !== "manual" || selection.room === null
-    || rooms.some(({ id, selling }) => id === selection.room && selling !== null),
-  "Choose a starting room that has a selling price.",
+    || rooms.some(({ id }) => id === selection.room),
+  "Choose a default room from this trek's sharing options.",
 );
 
-export type TripCostForm = z.input<typeof tripCostInput>;
-export type TripCost = Pick<z.output<typeof tripCostInput>, "rooms" | "notes" | "selection">;
+export type TripCostForm = z.input<typeof tripCostFields>;
+
+/** The admin's default room. The trek cost already covers it, so it never has an extra charge. */
+export const includedRoomId = (selection?: RoomSelection) => selection?.mode === "manual" ? selection.room : null;
+
+export const tripCostInput = z.preprocess((raw) => {
+  const form = raw as TripCostForm | null | undefined;
+  const included = includedRoomId(form?.selection);
+  if (!form || !included || !Array.isArray(form.rooms)) return raw;
+  // Runs before validation, so a price typed before the room became the default can't block saving.
+  return { ...form, rooms: form.rooms.map((room) => room?.id === included ? { ...room, selling: "0", discounted: "" } : room) };
+}, tripCostFields);
+
+export type TripCost = Pick<z.output<typeof tripCostFields>, "rooms" | "notes" | "selection">;
 type LegacyKey = "triple" | "double" | "single";
 type LegacyRate = { selling: number | null; discounted: number | null };
 export type StoredTripCost = {

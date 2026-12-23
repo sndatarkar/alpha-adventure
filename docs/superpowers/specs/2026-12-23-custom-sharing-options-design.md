@@ -17,7 +17,10 @@ sharing options per trek as they need, such as a quad or a dorm.
 - Checkout lists options in the admin's order, with the admin's names.
 - Auto and Manual work with every priced option. A full tie in Auto puts more
   travellers in larger rooms, then in options listed earlier.
-- Removing the Manual starting room returns the trek to "No default".
+- The Manual default room is included in the trek cost, so it has no cost boxes
+  and is saved at 0. Other options keep their extra charge. Checkout shows
+  "Included" for any option at 0.
+- Removing the Manual default room returns the trek to "No default".
 - Treks saved before this keep their three types until an admin saves them.
 - New bookings store each option's name and price, so later edits do not change
   receipts. Receipts for older bookings are unchanged.

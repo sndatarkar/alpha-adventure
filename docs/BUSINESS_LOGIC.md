@@ -62,7 +62,8 @@ Only options with a selling price are used, at the discounted price when set
 (`src/lib/roomSelection.ts`):
 - **Auto, lowest price:** smallest total room charge, then fewest empty beds.
 - **Auto, best fit:** fewest empty beds, then smallest total room charge.
-- **Manual, an option:** every traveller starts in the admin's chosen room.
+- **Manual, an option:** every traveller starts in the admin's default room. Its
+  price is part of the trek cost: saving always stores it at 0 with no discount.
 - **Manual, no default** (also when nothing is saved): guests assign every room.
 
 Guests can change the rooms. On a trek with a default, changing the number of

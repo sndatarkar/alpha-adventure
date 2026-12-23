@@ -97,10 +97,21 @@ describe("default room selection", () => {
     expect(readTripCost({ selection: { mode: "surprise" } }).selection).toEqual(none);
   });
 
-  it("only accepts a starting room that exists and has a price", () => {
-    expect(tripCostInput.safeParse({ ...input, selection: manual("double") }).success).toBe(true);
-    for (const id of ["single", "gone"]) {
-      expect(firstError({ ...input, selection: manual(id) })).toBe("Choose a starting room that has a selling price.");
+  it("includes the default room in the trek cost, whatever was typed for it", () => {
+    const prices = (id: string) => tripCostInput.parse({ ...input, selection: manual(id) }).rooms.map(({ selling, discounted }) => [selling, discounted]);
+    expect(prices("triple")).toEqual([[0, null], [2299900, null], [null, null]]);
+    expect(prices("single")).toEqual([[2099950, 1799900], [2299900, null], [0, null]]);
+    const badDiscount = [room("q", "Quad", "4", "", "500")];
+    expect(tripCostInput.safeParse({ ...input, rooms: badDiscount, selection: manual("q") }).success).toBe(true);
+  });
+
+  it("keeps every price in auto mode and when there is no default", () => {
+    for (const selection of [{ ...manual("triple"), mode: "auto" }, { ...manual("triple"), room: null }]) {
+      expect(tripCostInput.parse({ ...input, selection }).rooms[0].selling).toBe(2099950);
     }
+  });
+
+  it("refuses a default room that was removed", () => {
+    expect(firstError({ ...input, selection: manual("gone") })).toBe("Choose a default room from this trek's sharing options.");
   });
 });

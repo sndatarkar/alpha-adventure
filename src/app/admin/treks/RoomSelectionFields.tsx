@@ -31,16 +31,15 @@ function ChoiceGroup<T extends string | null>({ legend, options, value, onSelect
 export default function RoomSelectionFields({ value, rooms, onChange }: {
   value: RoomSelection; rooms: RoomOptionForm[]; onChange: (next: RoomSelection) => void;
 }) {
-  const priced = (room: RoomOptionForm) => room.selling.trim() !== "";
-  const starting: Option<RoomSelection["room"]>[] = rooms
-    .filter((room) => priced(room) || value.room === room.id)
-    .map((room) => ({ value: room.id, label: room.name.trim() || "Unnamed option", hint: priced(room) ? undefined : "Add a selling price to use this room." }));
+  const defaults: Option<RoomSelection["room"]>[] = rooms.map((room) => ({
+    value: room.id, label: room.name.trim() || "Unnamed option", hint: value.room === room.id ? "Included in the trek cost." : undefined,
+  }));
 
   return (
     <div className="space-y-4">
       <ChoiceGroup<RoomSelection["mode"]> legend="Default selection" value={value.mode} onSelect={(mode) => onChange({ ...value, mode })} options={[
         { value: "auto", label: "Auto", hint: "The system fills rooms for the group size." },
-        { value: "manual", label: "Manual", hint: "You choose the starting room." },
+        { value: "manual", label: "Manual", hint: "You choose the default room. Its price is included in the trek cost." },
       ]} />
       {value.mode === "auto" ? (
         <ChoiceGroup<RoomSelection["rule"]> legend="Auto rule" value={value.rule} onSelect={(rule) => onChange({ ...value, rule })} options={[
@@ -48,8 +47,8 @@ export default function RoomSelectionFields({ value, rooms, onChange }: {
           { value: "best_fit", label: "Best fit", hint: "Fewest empty beds. This can choose a dearer room." },
         ]} />
       ) : (
-        <ChoiceGroup<RoomSelection["room"]> legend="Starting room" value={value.room} onSelect={(room) => onChange({ ...value, room })} options={[
-          ...starting,
+        <ChoiceGroup<RoomSelection["room"]> legend="Default room" value={value.room} onSelect={(room) => onChange({ ...value, room })} options={[
+          ...defaults,
           { value: null, label: "No default", hint: "Guests choose every room themselves." },
         ]} />
       )}
