@@ -12,7 +12,7 @@ import { resolveCharge } from "@/domain/booking/pricing";
 import type { CheckoutOrder } from "@/domain/booking/razorpayPayment";
 import { noticeText, type PaymentNotice } from "@/domain/booking/paymentNotice";
 import { ROOM_TYPES, bookingTotal, type TripCost, type RoomCounts, type RoomType } from "@/lib/tripCost";
-import { ROOM_SLEEPS, defaultRoomCounts, hasRoomDefault, nextRoomChoice } from "@/lib/roomSelection";
+import { ROOM_SLEEPS, currentRoomCounts, hasRoomDefault, nextRoomChoice } from "@/lib/roomSelection";
 import { site } from "@/data/site";
 
 type Trek = { id: string; slug: string; title: string; summary: string | null; base_price: number | null; child_price: number | null; place: string; deposit_type: "none" | "percent" | "flat"; deposit_value: number; balance_due_offset_days: number };
@@ -117,7 +117,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const departure = useMemo(() => departures.find((d) => d.id === departureId), [departures, departureId]);
   const pax = adults + children;
   const roomDefault = hasRoomDefault(tripCost);
-  const roomCounts = chosenRooms ?? defaultRoomCounts(tripCost, pax);
+  const roomCounts = currentRoomCounts(tripCost, chosenRooms, pax);
   // Cap the steppers at the seats actually left on the chosen date, so nobody
   // fills six traveller forms only to hit "not enough seats" at the pay step.
   const seatsLeft = departure ? Math.max(0, departure.capacity - departure.booked_seats) : Infinity;
@@ -346,7 +346,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
     <fieldset className="mb-5 min-w-0">
       <legend className="bk-lead">Room sharing</legend>
       <p className="bk-tiny">Added to the trek cost, per traveller.</p>
-      {roomDefault && !chosenRooms && <p className="bk-tiny">Suggested for your group. You can change it.</p>}
+      {roomDefault && !chosenRooms && <p className="bk-tiny">Suggested for your group. To change it, remove a traveller from one room type, then add them to another.</p>}
       {roomDefault && chosenRooms && <button type="button" className="bk-linkbtn" onClick={() => { setChosenRooms(null); resetDraft(); }}>Use suggested rooms</button>}
       <div className="bk-room-list">
         {ROOM_TYPES.map(({ key, label }) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readTripCost, type RoomSelection } from "./tripCost";
-import { defaultRoomCounts, hasRoomDefault, nextRoomChoice } from "./roomSelection";
+import { currentRoomCounts, defaultRoomCounts, hasRoomDefault, nextRoomChoice } from "./roomSelection";
 
 const cost = (triple: number | null, double: number | null, single: number | null, selection?: Partial<RoomSelection>) =>
   readTripCost({
@@ -41,6 +41,16 @@ describe("defaultRoomCounts", () => {
   ])("starts empty: %s", (_name, c) => {
     expect(hasRoomDefault(c)).toBe(false);
     expect(defaultRoomCounts(c, 4)).toEqual(counts(0, 0, 0));
+  });
+});
+
+describe("currentRoomCounts", () => {
+  it("follows the default until the guest chooses", () => {
+    expect(currentRoomCounts(cost(0, 1500, 4000), null, 5)).toEqual(counts(5, 0, 0));
+    expect(currentRoomCounts(cost(0, 1500, 4000), counts(0, 2, 0), 2)).toEqual(counts(0, 2, 0));
+  });
+  it("drops travellers from a room type that lost its price mid-booking", () => {
+    expect(currentRoomCounts(cost(0, null, 4000), counts(1, 2, 0), 3)).toEqual(counts(1, 0, 0));
   });
 });
 

@@ -39,6 +39,13 @@ export function defaultRoomCounts(cost: TripCost, pax: number): RoomCounts {
   return best?.counts ?? none;
 }
 
+/** What checkout shows and submits: the guest's choice, minus any type no longer on sale, or the default. */
+export function currentRoomCounts(cost: TripCost, chosen: RoomCounts | null, pax: number): RoomCounts {
+  if (!chosen) return defaultRoomCounts(cost, pax);
+  const onSale = (key: RoomType) => rateOf(cost, key) === null ? 0 : chosen[key];
+  return { triple: onSale("triple"), double: onSale("double"), single: onSale("single") };
+}
+
 /** The guest's own room choice after the group size changes; null means use the trek's default. */
 export function nextRoomChoice(cost: TripCost, chosen: RoomCounts | null, nextPax: number): RoomCounts | null {
   if (!chosen || hasRoomDefault(cost)) return null;
