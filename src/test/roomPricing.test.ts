@@ -85,6 +85,14 @@ describe("price_booking with an admin's own sharing options", () => {
   });
 });
 
+it("keeps pricing functions closed to browsers", async () => {
+  for (const fn of ["price_booking(uuid,uuid,integer,integer,jsonb,uuid,jsonb)", "finalize_booking(uuid,bigint)", "room_line_prices(jsonb)"]) {
+    const { rows } = await db.query(`select has_function_privilege('anon', '${fn}', 'execute') as anon,
+      has_function_privilege('authenticated', '${fn}', 'execute') as signed_in, has_function_privilege('service_role', '${fn}', 'execute') as server`);
+    expect(rows[0]).toEqual({ anon: false, signed_in: false, server: true });
+  }
+});
+
 describe("finalize_booking with an admin's own sharing options", () => {
   async function draft() {
     await setCost({ rooms: ROOMS });
@@ -101,6 +109,21 @@ describe("finalize_booking with an admin's own sharing options", () => {
     const { id, total } = await draft();
     const { rows } = await db.query<{ status: string; grand_total: number }>("select * from finalize_booking($1, $2)", [id, total]);
     expect(rows[0]).toMatchObject({ status: "pending_payment", grand_total: 500000 });
+  });
+
+  it("still books when an option was only renamed, keeping the name the guest saw", async () => {
+    const { id } = await draft();
+    await setCost({ rooms: [{ ...ROOMS[0], name: "Four-bed room" }] });
+    const { rows } = await db.query<{ status: string; room_selection: { lines: { label: string }[] } }>("select * from finalize_booking($1)", [id]);
+    expect(rows[0].status).toBe("pending_payment");
+    expect(rows[0].room_selection.lines[0].label).toBe("Quad sharing");
+  });
+
+  it("still books a draft made before the trek's options were first saved", async () => {
+    const { id } = await draft();
+    await db.query("update bookings set room_selection = room_selection #- '{lines,0,label}' where id = $1", [id]);
+    const { rows } = await db.query<{ status: string }>("select * from finalize_booking($1)", [id]);
+    expect(rows[0].status).toBe("pending_payment");
   });
 
   it("refuses to charge if the option's price changed meanwhile", async () => {

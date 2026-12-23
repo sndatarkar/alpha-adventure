@@ -180,7 +180,10 @@ async function reserveForUser(
       priceAdult: finalized.price_adult, priceChild: finalized.price_child,
     };
   } catch (e) {
-    const msg = (e as Error).message.toLowerCase().includes("seat")
+    const reason = (e as Error).message;
+    const msg = /room-sharing/i.test(reason)
+      ? "Room sharing for this trek just changed. Check your rooms and total, then try again."
+      : /seat/i.test(reason)
       ? "Those seats were just taken. Please pick another departure."
       : "Could not complete your booking. Please try again.";
     return { ok: false, error: msg };

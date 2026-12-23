@@ -188,6 +188,12 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
     setBookingId(r.bookingId); setToken(r.token); setServerTotal(r.total);
     return { id: r.bookingId, token: r.token };
   }
+  function reserveFailed(message: string) {
+    setError(message);
+    const roomsChanged = /room sharing/i.test(message);
+    if (roomsChanged) resetDraft(); // the draft holds the old room prices; retry with a new one
+    if (roomsChanged || /seat/i.test(message)) router.refresh();
+  }
   async function authenticate() {
     setError(null); setAuthTried(true);
     if (authMode === "register" && name.trim().length < 2) return setError("Enter your name.");
@@ -198,7 +204,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
       const d = await ensureDraft();
       if (!d) return;
       const r = await authenticateBooking(d.id, { name, email, password, mode: authMode }, d.token);
-      if (!r.ok) { setError(r.error); if (/seat/i.test(r.error)) router.refresh(); return; }
+      if (!r.ok) return reserveFailed(r.error);
       // Best-effort: establish the browser session so the user is signed in after
       // booking (the pay step itself authorises off the payToken, not the session).
       try { await createClient().auth.signInWithPassword({ email, password }); } catch { /* non-fatal */ }
@@ -223,7 +229,7 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
       const d = await ensureDraft();
       if (!d) return;
       const r = await finalizeAsCurrentUser(d.id, d.token);
-      if (!r.ok) { setError(r.error); if (/seat/i.test(r.error)) router.refresh(); return; }
+      if (!r.ok) return reserveFailed(r.error);
       setServerTotal(r.total);
       setFinalRates({ adult: r.priceAdult, child: r.priceChild });
       setReference(r.reference); setPayToken(r.payToken); setCoinBalance(r.coinBalance); setUseCoins(false); setPay("pay"); setStep(5);

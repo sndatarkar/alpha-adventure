@@ -38,6 +38,10 @@ Apply migration 0046 to the live database before deploying the code. It is safe
 with the current live code. The reverse order would break bookings on treks
 saved with the new form.
 
+Once a trek is saved with the new form, do not roll the code back: the older
+code edits and shows `rates`, while pricing uses `rooms`. Fix forward instead,
+and avoid editing treks in admin while a deploy is in progress.
+
 ## Approaches
 
 1. **List of options in the existing trek JSON (chosen).** One small migration,

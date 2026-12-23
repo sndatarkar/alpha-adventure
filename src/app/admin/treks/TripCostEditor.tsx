@@ -1,7 +1,7 @@
 "use client";
 
 import { notifyError } from "@/lib/formErrors";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_ROOM_SELECTION, MAX_ROOM_OPTIONS, type RoomOptionForm, type TripCostForm } from "@/lib/tripCost";
 import RoomSelectionFields from "./RoomSelectionFields";
@@ -59,6 +59,7 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
 
 export function RoomRateFields({ value, setValue }: { value: TripCostForm; setValue: (next: TripCostForm) => void }) {
   const [addedId, setAddedId] = useState<string>();
+  const addButton = useRef<HTMLButtonElement>(null);
   const { rooms } = value;
   const selection = value.selection ?? DEFAULT_ROOM_SELECTION;
   const update = (id: string, patch: Partial<RoomOptionForm>) =>
@@ -68,10 +69,13 @@ export function RoomRateFields({ value, setValue }: { value: TripCostForm; setVa
     setAddedId(id);
     setValue({ ...value, rooms: [...rooms, { id, name: "", sleeps: "", selling: "", discounted: "" }] });
   }
-  const remove = (id: string) => setValue({
-    ...value, rooms: rooms.filter((room) => room.id !== id),
-    selection: selection.room === id ? { ...selection, room: null } : selection,
-  });
+  function remove(id: string) {
+    setValue({
+      ...value, rooms: rooms.filter((room) => room.id !== id),
+      selection: selection.room === id ? { ...selection, room: null } : selection,
+    });
+    addButton.current?.focus(); // the pressed button disappears with its row
+  }
 
   return (
     <div className="space-y-4">
@@ -104,7 +108,7 @@ export function RoomRateFields({ value, setValue }: { value: TripCostForm; setVa
           </table>
         </div>
       )}
-      <Button type="button" variant="secondary" size="sm" disabled={rooms.length >= MAX_ROOM_OPTIONS} onClick={add}>Add sharing option</Button>
+      <Button ref={addButton} type="button" variant="secondary" size="sm" disabled={rooms.length >= MAX_ROOM_OPTIONS} onClick={add}>Add sharing option</Button>
       <RoomSelectionFields value={selection} rooms={rooms} onChange={(next) => setValue({ ...value, selection: next })} />
       <label className="block space-y-1 text-sm font-semibold">
         <span>Pricing notes</span>
