@@ -48,6 +48,20 @@ tax/booking engine exists — see the "Absent" section.
   `toLocaleString("en-IN")`. No discounts, GST, per-person math, or currency
   conversion. To change a price, edit the data file.
 
+## Room sharing defaults
+Each trek's `trip_cost.selection` decides how checkout pre-fills Triple (sleeps
+3), Double (2) and Single (1). Only types with a selling price are used, at the
+discounted price when set (`src/lib/roomSelection.ts`):
+- **Auto, lowest price:** smallest total room charge, then fewest empty beds.
+- **Auto, best fit:** fewest empty beds, then smallest total room charge.
+- **Manual, a room type:** every traveller starts in the admin's chosen room.
+- **Manual, no default** (also when nothing is saved): guests assign every room.
+
+Guests can change the rooms. On a trek with a default, changing the number of
+travellers recalculates it. Without one, rooms are kept unless fewer travellers
+remain than are assigned. The default is only a starting point: the server
+prices the submitted room counts (`price_booking`).
+
 ## Gallery reveal
 - Per season, IF an image index `>= VISIBLE_INITIAL` THEN it starts hidden
   (`gd-hidden`); "View All Photos" reveals the rest (behaviour driven by

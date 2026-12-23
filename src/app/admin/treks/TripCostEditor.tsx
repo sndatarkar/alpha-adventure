@@ -59,7 +59,7 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
 
 export function RoomRateFields({ value, setValue }: { value: TripCostForm; setValue: (next: TripCostForm) => void }) {
   return (
-    <>
+    <div className="space-y-4">
       <p className="text-sm text-gray-600">Enter the extra charge per traveller in rupees. Leave unavailable room types blank. Enter 0 for an included option. A discount replaces the selling price.</p>
       <div className="overflow-x-auto rounded-lg border border-line">
         <table className="w-full min-w-[360px] text-left text-sm">
@@ -91,6 +91,6 @@ export function RoomRateFields({ value, setValue }: { value: TripCostForm; setVa
         <span>Pricing notes</span>
         <textarea className={inputClass} rows={3} value={value.notes} onChange={(event) => setValue({ ...value, notes: event.target.value })} />
       </label>
-    </>
+    </div>
   );
 }
