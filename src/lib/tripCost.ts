@@ -41,7 +41,11 @@ export type RoomLine = { sharing: string; label?: string; quantity: number; rate
 // Absent on bookings priced before 0042, where the room rate replaced the trek price.
 export type RoomPricing = "add_on";
 
-/** Booking total, mirroring price_booking() in SQL (0042): room rates are charged on top of the trek price. */
+/** GST in paise, rounded to the rupee. Mirrors price_booking() in SQL (0048). */
+export const gstAmount = (subtotal: number, percent: number) =>
+  Math.round((subtotal * Math.round(percent * 100)) / 1_000_000) * 100;
+
+/** Booking total before GST, mirroring price_booking() in SQL (0042): room rates are charged on top of the trek price. */
 export function bookingTotal(parts: {
   adults: number; children: number; adultUnit: number; childUnit: number;
   roomLines?: { unit: number; quantity: number }[]; addonsTotal: number; boardingTotal: number;
@@ -60,11 +64,16 @@ const roomSelection = z.object({
 export type RoomSelection = z.infer<typeof roomSelection>;
 export const DEFAULT_ROOM_SELECTION: RoomSelection = { mode: "manual", rule: "lowest", room: null };
 
+const gstError = "Enter a GST rate from 0 to 40, for example 5.";
+/** Percent added on top of the whole booking; blank or 0 means none is added. */
+const gst = z.string().trim().regex(/^(\d{1,2}(\.\d{1,2})?)?$/, gstError).transform(Number).pipe(z.number().max(40, gstError));
+
 const tripCostFields = z.object({
   rooms: z.array(roomOption).max(MAX_ROOM_OPTIONS, `Add up to ${MAX_ROOM_OPTIONS} sharing options.`),
   notes: z.string().trim().max(2000),
   addons: z.array(z.object({ id: z.string().uuid().optional(), name, price: amount })).max(20),
   selection: roomSelection.default(DEFAULT_ROOM_SELECTION),
+  gst: gst.default(0),
 }).refine(({ addons }) => {
   const ids = addons.flatMap(({ id }) => id ? [id] : []);
   return new Set(ids).size === ids.length;
@@ -91,11 +100,11 @@ export const tripCostInput = z.preprocess((raw) => {
   return { ...form, rooms: form.rooms.map((room) => room?.id === included ? { ...room, selling: "0", discounted: "" } : room) };
 }, tripCostFields);
 
-export type TripCost = Pick<z.output<typeof tripCostFields>, "rooms" | "notes" | "selection">;
+export type TripCost = Pick<z.output<typeof tripCostFields>, "rooms" | "notes" | "selection" | "gst">;
 type LegacyKey = "triple" | "double" | "single";
 type LegacyRate = { selling: number | null; discounted: number | null };
 export type StoredTripCost = {
-  rooms?: RoomOption[]; rates?: Record<LegacyKey, LegacyRate>; notes?: string; selection?: unknown;
+  rooms?: RoomOption[]; rates?: Record<LegacyKey, LegacyRate>; notes?: string; selection?: unknown; gst_percent?: unknown;
   rows?: (Partial<Record<LegacyKey, number | null>> & { route?: string; note?: string })[];
 };
 
@@ -105,6 +114,7 @@ export function readTripCost(cost?: StoredTripCost | null): TripCost {
   return {
     selection: selection.success ? selection.data : DEFAULT_ROOM_SELECTION,
     notes: cost?.notes ?? "",
+    gst: typeof cost?.gst_percent === "number" ? cost.gst_percent : 0,
     rooms: cost?.rooms ?? DEFAULT_ROOMS.map(({ id, name, sleeps }) => {
       const key = id as LegacyKey;
       const rate = cost?.rates ? cost.rates[key] : { selling: legacy?.[key] ?? null, discounted: null };

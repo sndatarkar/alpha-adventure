@@ -82,8 +82,8 @@
 .bk-stepc button:active:not(:disabled){transform:scale(.94)}
 .bk-stepc button:disabled{opacity:.4;cursor:not-allowed;color:var(--bk-faint)}
 .bk-stepc .bk-n{min-width:30px;text-align:center;font-weight:800;font-size:17px}
-.bk-note{display:flex;align-items:center;gap:10px;background:#f1f6ff;border:1px solid #dbe8ff;color:#33507a;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:4px}
-.bk-note svg{width:18px;height:18px;flex:0 0 18px}
+.bk-note{display:flex;align-items:flex-start;gap:10px;background:#f1f6ff;border:1px solid #dbe8ff;color:#33507a;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin-top:4px}
+.bk-note svg{width:18px;height:18px;flex:0 0 18px;margin-top:1px}
 .bk-boarding-notices{display:grid;gap:8px;margin-bottom:16px}
 .bk-boarding-notices .bk-note{margin-top:0}
 
@@ -124,12 +124,17 @@
 .bk-meta svg{width:17px;height:17px;color:var(--bk-primary);flex:0 0 17px}
 .bk-pl{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;color:var(--bk-muted)}
 .bk-pl b{color:var(--bk-ink);font-weight:700}
+.bk-pl small{display:inline-block;margin-left:6px;font-size:12px;white-space:nowrap}
+.bk-save,.bk-save b{color:#15803d}
+.bk-bd-title{margin:0 0 4px;font-size:14px;font-weight:700}
+.bk-book .bk-pl{gap:12px}
+.bk-book .bk-pl b{flex-shrink:0;text-align:right}
 .bk-hr{height:1px;background:var(--bk-line);margin:10px 0}
 .bk-total{display:flex;justify-content:space-between;align-items:baseline}
 .bk-total .bk-t{font-size:15px;font-weight:700}
 .bk-total .bk-v{font-size:26px;font-weight:800;letter-spacing:-.02em}
-.bk-badge{display:flex;align-items:center;gap:9px;background:#effaf1;border:1px solid #c9ecd2;color:var(--bk-ok);border-radius:12px;padding:11px 13px;font-size:13px;font-weight:600;margin-top:16px}
-.bk-badge svg{width:18px;height:18px;flex:0 0 18px}
+.bk-badge{display:flex;align-items:flex-start;gap:9px;background:#effaf1;border:1px solid #c9ecd2;color:var(--bk-ok);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;font-weight:600;margin-top:16px}
+.bk-badge svg{width:18px;height:18px;flex:0 0 18px;margin-top:1px}
 
 .bk-confirm{padding:44px 32px;text-align:center}
 .bk-check{width:72px;height:72px;border-radius:50%;background:#effaf1;color:var(--bk-ok);display:grid;place-items:center;margin:0 auto 16px}

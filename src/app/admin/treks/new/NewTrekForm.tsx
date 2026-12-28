@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { createTrek } from "./actions";
 import ImageField from "@/app/admin/ImageField";
 import BoardingEditor, { boardingPayload, type BoardingRow } from "../BoardingEditor";
-import { RoomRateFields } from "../TripCostEditor";
+import { GstField, RoomRateFields } from "../TripCostEditor";
 import { DEFAULT_ROOMS, DEFAULT_ROOM_SELECTION, includedRoomId, type TripCostForm } from "@/lib/tripCost";
 import DepositEditor, { depositPayload, DEFAULT_DEPOSIT, type DepositState } from "../DepositEditor";
 
@@ -497,8 +497,9 @@ export default function NewTrekForm() {
             <BoardingEditor rows={boarding} setRows={setBoarding} disclaimer={boardingDisclaimer} setDisclaimer={setBoardingDisclaimer} />
           </SectionCard>
 
-          <SectionCard id="s-rooms" icon={<Wallet size={16} />} title="Room sharing" optional>
+          <SectionCard id="s-rooms" icon={<Wallet size={16} />} title="Room sharing and GST" optional>
             <RoomRateFields value={rooms} setValue={setRooms} />
+            <GstField value={rooms} setValue={setRooms} />
           </SectionCard>
 
           <SectionCard id="s-deposit" icon={<Wallet size={16} />} title="Deposit / split payment" optional>

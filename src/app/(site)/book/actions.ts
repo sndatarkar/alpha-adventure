@@ -92,7 +92,7 @@ export async function authenticateBooking(
   bookingId: string,
   raw: { name?: unknown; email: unknown; password: unknown; mode: "signin" | "register" },
   token?: string,
-): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number }>> {
+): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number; tax?: number }>> {
   if (!(await limitByIp("book-auth", 10, 60))) return { ok: false, error: "Too many attempts. Please wait a minute." };
   const email = emailSchema.safeParse(raw.email);
   if (!email.success) return { ok: false, error: "Invalid email." };
@@ -157,7 +157,7 @@ async function reserveForUser(
   draftToken: string,
   userId: string,
   email: string,
-): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number }>> {
+): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number; tax?: number }>> {
   try {
     const finalized = await linkAndFinalize(admin, bookingId, draftToken, userId);
     (await cookies()).delete(DRAFT_COOKIE);
@@ -177,7 +177,7 @@ async function reserveForUser(
     return {
       coinBalance: (await admin.rpc("travel_available", { _user: userId })).data ?? 0,
       ok: true, reference: finalized.reference, payToken, total: finalized.grand_total,
-      priceAdult: finalized.price_adult, priceChild: finalized.price_child,
+      priceAdult: finalized.price_adult, priceChild: finalized.price_child, tax: finalized.tax_amount,
     };
   } catch (e) {
     const reason = (e as Error).message;
@@ -195,7 +195,7 @@ async function reserveForUser(
 export async function finalizeAsCurrentUser(
   bookingId: string,
   draftToken?: string,
-): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number }>> {
+): Promise<Result<{ reference: string; payToken: string; coinBalance: number; total: number; priceAdult?: number; priceChild?: number; tax?: number }>> {
   if (!(await limitByIp("book-auth", 10, 60))) return { ok: false, error: "Too many attempts. Please wait a minute." };
   const { data: { user } } = await createClient(await cookies()).auth.getUser();
   if (!user?.email) return { ok: false, error: "Please sign in to continue." };
@@ -359,7 +359,7 @@ async function confirmMockAndNotify(
           roomPricing: confirmed.room_selection?.pricing,
           priceAdult: confirmed.price_adult,
           priceChild: confirmed.price_child,
-          addonsTotal: confirmed.addons_total,
+          addonsTotal: confirmed.addons_total, taxAmount: confirmed.tax_amount,
         }),
       );
     }

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// PER-TREK ROUTE PRICING (incl. GST) — rendered on the trek detail page by
+// PER-TREK ROUTE PRICING — rendered on the trek detail page by
 // RoutePricingCards as the "Trek Cost" and "Trip Cost" cards.
 //
 // The two maps are deliberately separate so Trek Cost and Trip Cost can never
@@ -182,7 +182,7 @@ function mockTourTrip(cityA, priceA, cityB, priceB) {
       { route: cityB, price: priceB },
     ],
     notes: [
-      "Prices are per person on twin-sharing basis, including GST.",
+      "Prices are per person on twin-sharing basis.",
       "Flights/trains to the departure city are quoted separately unless mentioned.",
       "Contact the travel desk for custom dates, group discounts and single-supplement rates.",
     ],

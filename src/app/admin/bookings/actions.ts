@@ -27,7 +27,7 @@ export type BookingDetail = {
   balanceDueDate: string | null;
   /** Absolute /pay-balance link for staff to send manually; only for deposit_paid. */
   payBalanceUrl: string | null;
-  totals: { priceAdult: number; priceChild: number; addons: number; subtotal: number; grandTotal: number; amountPaid: number; balanceDue: number };
+  totals: { priceAdult: number; priceChild: number; addons: number; subtotal: number; gst: number; grandTotal: number; amountPaid: number; balanceDue: number };
   travellers: { name: string; age: number | null; gender: string | null; isLead: boolean; phone: string | null; email: string | null; emergencyPhone: string | null }[];
   addons: { name: string; unitPrice: number; quantity: number; lineTotal: number }[];
   payments: { method: string | null; kind: string | null; amount: number; status: string; txnId: string | null; when: string }[];
@@ -41,7 +41,7 @@ export async function getBookingDetail(
   const { admin } = await requireAdmin();
   const [{ data: b, error }, { data: travellers }, { data: addons }, { data: payments }] = await Promise.all([
     admin.from("bookings")
-      .select("reference,status,trek_title,departure_date,created_at,confirmed_at,cancelled_at,contact_name,contact_email,contact_phone,adults,children,seats,notes,team_members(name),price_adult,price_child,addons_total,subtotal,grand_total,amount_paid,balance_due,balance_due_date")
+      .select("reference,status,trek_title,departure_date,created_at,confirmed_at,cancelled_at,contact_name,contact_email,contact_phone,adults,children,seats,notes,team_members(name),price_adult,price_child,addons_total,subtotal,tax_amount,grand_total,amount_paid,balance_due,balance_due_date")
       .eq("id", id).maybeSingle(),
     admin.from("booking_travellers")
       .select("full_name,age,gender,is_lead,phone,email,emergency_contact_phone,position")
@@ -73,7 +73,7 @@ export async function getBookingDetail(
       payBalanceUrl: b.status === "deposit_paid" ? `${siteUrl()}/pay-balance/${encodeURIComponent(b.reference)}` : null,
       totals: {
         priceAdult: rupees(b.price_adult), priceChild: rupees(b.price_child), addons: rupees(b.addons_total),
-        subtotal: rupees(b.subtotal), grandTotal: rupees(b.grand_total), amountPaid: rupees(b.amount_paid), balanceDue: rupees(b.balance_due),
+        subtotal: rupees(b.subtotal), gst: rupees(b.tax_amount), grandTotal: rupees(b.grand_total), amountPaid: rupees(b.amount_paid), balanceDue: rupees(b.balance_due),
       },
       travellers: (travellers ?? []).map((t) => ({
         name: t.full_name, age: t.age, gender: t.gender, isLead: !!t.is_lead,
