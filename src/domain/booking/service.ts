@@ -66,7 +66,7 @@ export async function createDraftBooking(admin: Admin, raw: unknown): Promise<Dr
     _children: input.children,
     _addons: input.addons,
     _boarding_id: boardingId,
-    ...(input.room_selection && { _room_selection: input.room_selection }),
+    _room_selection: input.room_selection ?? null, // always sent: the 6-argument overload has no GST
   });
   if (priceErr || !priced) throw new Error(`Pricing failed: ${priceErr?.message ?? "unknown"}`);
   const p = priced as Record<string, number> & { boarding_name?: string | null; room_lines?: RoomLine[]; room_pricing?: RoomPricing };
@@ -107,6 +107,7 @@ export async function createDraftBooking(admin: Admin, raw: unknown): Promise<Dr
       boarding_name: p.boarding_name ?? null,
       boarding_total: p.boarding_total ?? 0,
       subtotal: p.subtotal,
+      tax_amount: p.tax_amount ?? 0,
       grand_total: p.grand_total,
       trek_title: trek.title,
       departure_date: dep.start_date,
@@ -159,6 +160,7 @@ export type BookingRow = {
   price_adult?: number;
   price_child?: number;
   addons_total?: number;
+  tax_amount?: number;
 };
 
 // After OTP verify: attach the draft to the account + reserve seats (pending_payment).

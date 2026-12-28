@@ -124,7 +124,7 @@ export async function createTrek(raw: unknown): Promise<Result> {
       overview: t.overview,
       hero_image: t.hero_image,
       base_price: toPaise(t.base_price),
-      ...(t.tripCost && { trip_cost: { rooms: t.tripCost.rooms, notes: t.tripCost.notes, selection: t.tripCost.selection } }),
+      ...(t.tripCost && { trip_cost: { rooms: t.tripCost.rooms, notes: t.tripCost.notes, selection: t.tripCost.selection, gst_percent: t.tripCost.gst } }),
       difficulty: t.difficulty,
       status: t.status,
       published_at: t.status === "published" ? new Date().toISOString() : null,

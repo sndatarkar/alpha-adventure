@@ -51,9 +51,20 @@ export default function TripCostEditor({ slug, initial }: { slug: string; initia
         ))}
         <Button type="button" variant="secondary" size="sm" disabled={value.addons.length >= 20} onClick={() => setValue({ ...value, addons: [...value.addons, { name: "", price: "" }] })}>Add optional add-on</Button>
       </div>
+      <GstField value={value} setValue={setValue} />
       <Button type="button" onClick={save}>{saving ? "Saving…" : "Save room sharing and add-ons"}</Button>
       {message && <p role={message.error ? undefined : "status"} className={message.error ? "text-sm text-red-700" : "text-sm text-green-700"}>{message.text}</p>}
     </fieldset>
+  );
+}
+
+export function GstField({ value, setValue }: { value: TripCostForm; setValue: (next: TripCostForm) => void }) {
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      <label htmlFor="trek-gst" className="block text-sm font-bold text-ink">GST (%)</label>
+      <p id="trek-gst-help" className="text-sm text-gray-600">Added on top of the full booking: trek cost, room sharing, add-ons and pickup. Guests see it as its own line. Leave blank to add no GST and hide the line.</p>
+      <input id="trek-gst" aria-describedby="trek-gst-help" className="w-24 rounded-lg border border-line px-3 py-2 text-sm" inputMode="decimal" maxLength={5} placeholder="5" value={value.gst ?? ""} onChange={(event) => setValue({ ...value, gst: event.target.value })} />
+    </div>
   );
 }
 

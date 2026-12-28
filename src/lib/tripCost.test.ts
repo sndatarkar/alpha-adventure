@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ROOMS, bookingTotal, readTripCost, roomsToForm, tripCostInput } from "./tripCost";
+import { DEFAULT_ROOMS, bookingTotal, gstAmount, readTripCost, roomsToForm, tripCostInput } from "./tripCost";
 
 const room = (id: string, name: string, sleeps: string, selling: string, discounted = "") => ({ id, name, sleeps, selling, discounted });
 const rooms = [room("triple", "Triple sharing", "3", "20999.50", "17999"), room("double", "Double sharing", "2", "22999"), room("single", "Single sharing", "1", "")];
@@ -113,5 +113,24 @@ describe("default room selection", () => {
 
   it("refuses a default room that was removed", () => {
     expect(firstError({ ...input, selection: manual("gone") })).toBe("Choose a default room from this trek's sharing options.");
+  });
+});
+
+describe("GST", () => {
+  it("is added on top and rounded to the rupee", () => {
+    expect(gstAmount(1799900, 5)).toBe(90000);
+    expect(gstAmount(1799900, 0)).toBe(0);
+    expect(gstAmount(1000, 5)).toBe(100); // exactly half a rupee rounds up
+  });
+
+  it("accepts a blank or decimal rate and rejects anything else", () => {
+    const rate = (gst?: string) => tripCostInput.parse({ ...input, gst }).gst;
+    expect([rate(), rate(""), rate("5"), rate("2.5"), rate("40")]).toEqual([0, 0, 5, 2.5, 40]);
+    for (const gst of ["-5", "41", "5%", "abc"]) expect(firstError({ ...input, gst })).toBe("Enter a GST rate from 0 to 40, for example 5.");
+  });
+
+  it("reads treks saved without a rate as no GST", () => {
+    expect(readTripCost({}).gst).toBe(0);
+    expect(readTripCost({ gst_percent: 5 }).gst).toBe(5);
   });
 });

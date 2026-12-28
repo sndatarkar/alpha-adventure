@@ -686,6 +686,7 @@ function BookingDetailModal({ detail, onClose }: { detail: BookingDetail | null;
               <DetailBox title="Payment">
                 <DRow k="Subtotal" v={money(detail.totals.subtotal)} />
                 {detail.totals.addons > 0 && <DRow k="Add-ons" v={money(detail.totals.addons)} />}
+                {detail.totals.gst > 0 && <DRow k="GST" v={money(detail.totals.gst)} />}
                 <DRow k="Grand total" v={money(detail.totals.grandTotal)} />
                 <DRow k="Paid" v={money(detail.totals.amountPaid)} />
                 {detail.totals.balanceDue > 0 && <DRow k="Balance due" v={money(detail.totals.balanceDue)} />}

@@ -104,7 +104,7 @@ export const getTrekBySlug = cache(async (slug: string) => {
         .is("deleted_at", null)
         .order("published_at", { ascending: false })
         .limit(3),
-      supabase.from("treks").select("hero_slides").eq("id", trek.id).maybeSingle(),
+      supabase.from("treks").select("hero_slides,gst:trip_cost->gst_percent").eq("id", trek.id).maybeSingle(),
     ]);
 
   // Blog: posts linked to this trek, else the latest published stories.
@@ -135,6 +135,7 @@ export const getTrekBySlug = cache(async (slug: string) => {
   return {
     ...trek,
     hero_slides: (heroSlides.data?.hero_slides ?? null) as string[] | null,
+    gst: Number(heroSlides.data?.gst ?? 0),
     itinerary: dayRows ?? [],
     inclusions: (inclusions.data ?? []).map((r) => r.text),
     exclusions: (exclusions.data ?? []).map((r) => r.text),

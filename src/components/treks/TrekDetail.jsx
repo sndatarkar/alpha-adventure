@@ -365,7 +365,7 @@ export default async function TrekDetail({ trek }) {
                 {/* TREK COST — sidebar, under the booking card */}
                 <div id="section-trek-cost">
                   <RoutePricingCard slug={trek.slug} bookHref={bookHref} basePrice={trek.base_price}
-                    groupSize={trek.group_size} inclusions={trek.inclusions} />
+                    gst={trek.gst} groupSize={trek.group_size} inclusions={trek.inclusions} />
                 </div>
                 <TrekCallbackCard trekName={trek.title} />
               </div>

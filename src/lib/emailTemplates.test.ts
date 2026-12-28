@@ -44,6 +44,12 @@ describe("email templates", () => {
     expect(legacy).toContain("Triple sharing (1 × ₹2,499)");
   });
 
+  it("receipt shows GST only when it was charged", () => {
+    const b = { to: "a@b.c", reference: "AA-1", trekTitle: "Eureks", departureDate: "2027-01-09", seats: 1, total: 1889900, adults: 1, children: 0, priceAdult: 1799900 };
+    expect(bookingConfirmed(BASE, { ...b, taxAmount: 90000 }).text).toMatch(/GST\s*₹900/);
+    expect(bookingConfirmed(BASE, { ...b, taxAmount: 0 }).text).not.toContain("GST");
+  });
+
   it("receipt names an admin's own sharing option safely", () => {
     const mail = bookingConfirmed(BASE, { to: "a@b.c", reference: "AA-1", trekTitle: "Eureks", departureDate: "2027-01-09", seats: 4, total: 1000000,
       adults: 4, children: 0, priceAdult: 200000, priceChild: 200000, roomPricing: "add_on", roomLines: [{ sharing: "x1", label: "Quad <b>tent</b>", quantity: 4, rate: 50000 }] });

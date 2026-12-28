@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { gstAmount } from "../lib/tripCost";
 
 // Runs the real migrations in an in-memory Postgres. Never touches a hosted database.
 const TREK = "00000000-0000-4000-8000-000000000001";
@@ -138,4 +139,44 @@ it("saving a trek's options round-trips them", async () => {
   await db.query("select save_trek_trip_cost('room-test', $1::jsonb, '[]'::jsonb)", [JSON.stringify(cost)]);
   const { rows } = await db.query<{ trip_cost: unknown }>("select trip_cost from treks where id = $1", [TREK]);
   expect(rows[0].trip_cost).toEqual(cost);
+});
+
+describe("GST on the whole booking", () => {
+  const priceWithout = async () => (await db.query<{ p: Record<string, unknown> }>(
+    "select price_booking($1, $2, 1, 0, '[]'::jsonb, null, null::jsonb) as p", [TREK, DEPARTURE])).rows[0].p;
+
+  it("is charged on the trek and discounted room price together", async () => {
+    await setCost({ rooms: ROOMS, gst_percent: 5 });
+    expect(await price({ double: 2 }, 2)).toMatchObject({ subtotal: 640000, tax_amount: 32000, grand_total: 672000 });
+  });
+
+  it("applies without a room selection, and is zero without a rate", async () => {
+    await setCost({ gst_percent: 5 });
+    expect(await priceWithout()).toMatchObject({ subtotal: 200000, tax_amount: 10000, grand_total: 210000 });
+    await setCost({});
+    expect(await priceWithout()).toMatchObject({ tax_amount: 0, grand_total: 200000 });
+  });
+
+  it.each([[1799900, 5], [1000, 5], [199950, 2.5], [1234567, 18], [333333, 12.25]])("matches checkout for %i paise at %d%%", async (base, percent) => {
+    await db.query("update treks set base_price = $1 where id = $2", [base, TREK]);
+    await setCost({ gst_percent: percent });
+    const priced = await priceWithout();
+    await db.query("update treks set base_price = 200000 where id = $1", [TREK]);
+    expect(priced.tax_amount).toBe(gstAmount(base, percent));
+  });
+
+  it("is stored when the booking is reserved", async () => {
+    await setCost({ gst_percent: 5 });
+    const { rows } = await db.query<{ id: string }>(
+      `insert into bookings(user_id, trek_id, departure_id, status, adults, children, grand_total, trek_title, departure_date, contact_name)
+       values ($1, $2, $3, 'pending_auth', 1, 0, 210000, 'Room test', current_date + 30, 'Test') returning id`, [USER, TREK, DEPARTURE]);
+    const done = await db.query("select * from finalize_booking($1, 210000)", [rows[0].id]);
+    expect(done.rows[0]).toMatchObject({ subtotal: 200000, tax_amount: 10000, grand_total: 210000 });
+  });
+
+  it("keeps the renamed pricing function closed to browsers", async () => {
+    const { rows } = await db.query(`select has_function_privilege('anon', oid, 'execute') as anon,
+      has_function_privilege('authenticated', oid, 'execute') as signed_in from pg_proc where proname = 'price_booking_before_tax'`);
+    expect(rows).toEqual([{ anon: false, signed_in: false }]);
+  });
 });

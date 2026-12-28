@@ -112,7 +112,7 @@ export async function settleRazorpayPayment(admin: Admin, paymentIn: RzpPayment,
 
   const { data: b } = await admin
     .from("bookings")
-    .select("id,reference,trek_title,departure_date,adults,children,price_adult,price_child,room_selection,addons_total,boarding_total,grand_total,balance_due,balance_due_date,contact_email")
+    .select("id,reference,trek_title,departure_date,adults,children,price_adult,price_child,room_selection,addons_total,tax_amount,boarding_total,grand_total,balance_due,balance_due_date,contact_email")
     .eq("id", res.booking_id!)
     .single();
   const reference = b?.reference ?? null;
@@ -122,7 +122,7 @@ export async function settleRazorpayPayment(admin: Admin, paymentIn: RzpPayment,
       background(sendBookingConfirmedEmail({
         to: b.contact_email, reference: b.reference, trekTitle: b.trek_title ?? "your trek",
         departureDate: b.departure_date, seats: (b.adults ?? 0) + (b.children ?? 0), total: b.grand_total,
-        adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, roomPricing: b.room_selection?.pricing, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total,
+        adults: b.adults, children: b.children, roomLines: b.room_selection?.lines, roomPricing: b.room_selection?.pricing, priceAdult: b.price_adult, priceChild: b.price_child, addonsTotal: b.addons_total, taxAmount: b.tax_amount,
       }));
     }
     return { outcome: "confirmed", bookingId: res.booking_id!, reference };

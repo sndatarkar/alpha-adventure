@@ -63,7 +63,7 @@ function PricingTable({ rows }) {
   );
 }
 
-async function TrekCostCard({ headline, bookHref, groupSize, inclusions }) {
+async function TrekCostCard({ headline, gst, bookHref, groupSize, inclusions }) {
   const leader = inclusions.find((item) => /trek (?:leader|guide)/i.test(item));
   const permits = inclusions.find((item) => /\bpermits?\b/i.test(item));
   const details = [
@@ -75,7 +75,7 @@ async function TrekCostCard({ headline, bookHref, groupSize, inclusions }) {
 
   return (
     <aside aria-label="Trek Cost" className="rounded-[24px] border border-[#c7d9ca] bg-white p-5 text-[#18382b] shadow-soft sm:p-6">
-      <h3 className="m-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[#355648]">Trek Cost, including GST</h3>
+      <h3 className="m-0 text-[10px] font-bold uppercase tracking-[0.16em] text-[#355648]">Trek Cost{gst > 0 && ` + ${gst}% GST`}</h3>
       {headline && (
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
           <span className="text-4xl font-extrabold leading-tight tracking-tight">{headline}</span>
@@ -121,8 +121,7 @@ function PricingCard({ title, data, bookHref, whatsapp }) {
   const noteList = data.notes ?? [];
   return (
     <div className="flex h-full flex-col rounded-xl2 border border-line/70 bg-white p-6 shadow-soft sm:p-8">
-      <h3 className="text-2xl font-extrabold text-ink">{title}</h3>
-      <p className="mb-5 text-sm font-medium text-gray-500">including GST</p>
+      <h3 className="mb-5 text-2xl font-extrabold text-ink">{title}</h3>
 
       <div className="min-h-[220px]">
         <PricingTable rows={data.rows} />
@@ -179,16 +178,16 @@ function PricingCard({ title, data, bookHref, whatsapp }) {
 // renders just the Trek Cost card (sidebar); `variant="trip"` renders just the
 // Trip Cost card (full-width). Looks up data by slug; renders nothing when the
 // requested card has no data for the trek.
-export function RoutePricingCard({ slug, bookHref, variant = "trek", basePrice, groupSize, inclusions = [] }) {
+export function RoutePricingCard({ slug, bookHref, variant = "trek", basePrice, gst, groupSize, inclusions = [] }) {
   if (variant === "trek") {
     const data = trekCostBySlug[slug];
     if (!data && basePrice == null) return null;
     return <TrekCostCard headline={basePrice != null ? rupees(basePrice) : data?.rows?.[0]?.price}
-      bookHref={bookHref}
+      gst={gst} bookHref={bookHref}
       groupSize={groupSize} inclusions={inclusions} />;
   }
   const data = variant === "tour" ? tourTripCostBySlug[slug] : tripCostBySlug[slug];
-  return <PricingCard title="Trip Cost" data={data} bookHref={bookHref} whatsapp={variant === "tour" ? site.whatsapp : null} />;
+  return <PricingCard title={variant === "tour" ? "Tour Cost" : "Trip Cost"} data={data} bookHref={bookHref} whatsapp={variant === "tour" ? site.whatsapp : null} />;
 }
 
 export default function RoutePricingCards({ slug, bookHref }) {

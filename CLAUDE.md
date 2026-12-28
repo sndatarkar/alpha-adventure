@@ -161,7 +161,10 @@ password)`) are implemented in `src/lib/payment/*`, settling through the locked,
 idempotent `settle_gateway_payment` RPC (migration 0026) so a redirect and a
 webhook can't double-confirm. `mock` (`confirmMockPayment`) is dev-only and
 self-guards against confirming once a real gateway is live. Amounts are **paise**
-integers in the DB, formatted to ₹ in the UI. Trek `group`/`tags`/`state` drive
+integers in the DB, formatted to ₹ in the UI. GST is set per trek
+(`trip_cost.gst_percent`, edited with add-ons) and added on top of the whole
+booking by `price_booking` (migration 0048); `gstAmount()` in `src/lib/tripCost.ts`
+mirrors it. Trek `group`/`tags`/`state` drive
 filtering. Full rules: [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md).
 
 ## 24. Dangerous areas — do not change casually
