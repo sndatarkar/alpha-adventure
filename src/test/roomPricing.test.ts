@@ -141,7 +141,7 @@ it("saving a trek's options round-trips them", async () => {
   expect(rows[0].trip_cost).toEqual(cost);
 });
 
-describe("GST on the whole booking", () => {
+describe("GST on everything except boarding", () => {
   const priceWithout = async () => (await db.query<{ p: Record<string, unknown> }>(
     "select price_booking($1, $2, 1, 0, '[]'::jsonb, null, null::jsonb) as p", [TREK, DEPARTURE])).rows[0].p;
 
@@ -172,6 +172,25 @@ describe("GST on the whole booking", () => {
        values ($1, $2, $3, 'pending_auth', 1, 0, 210000, 'Room test', current_date + 30, 'Test') returning id`, [USER, TREK, DEPARTURE]);
     const done = await db.query("select * from finalize_booking($1, 210000)", [rows[0].id]);
     expect(done.rows[0]).toMatchObject({ subtotal: 200000, tax_amount: 10000, grand_total: 210000 });
+  });
+
+  it("is charged on trek, rooms and add-ons but never on boarding, quoted or reserved", async () => {
+    await setCost({ rooms: ROOMS, gst_percent: 5 });
+    const boarding = (await db.query<{ id: string }>(
+      "insert into trek_boarding_locations(trek_id, name, price) values ($1, 'Nagpur', 100000) returning id", [TREK])).rows[0].id;
+    const addon = (await db.query<{ id: string }>(
+      "insert into trek_addons(trek_id, name, price) values ($1, 'Tent', 30000) returning id", [TREK])).rows[0].id;
+    const { rows } = await db.query<{ p: Record<string, unknown> }>(
+      "select price_booking($1, $2, 2, 0, $3::jsonb, $4, $5::jsonb) as p",
+      [TREK, DEPARTURE, JSON.stringify([{ addon_id: addon, quantity: 2 }]), boarding, JSON.stringify({ quantities: { double: 2 } })]);
+    // Taxable: 2 x (2000 trek + 1200 room + 300 add-on) = 7000. Boarding 2 x 1000 is added untaxed.
+    expect(rows[0].p).toMatchObject({ boarding_total: 200000, addons_total: 60000, subtotal: 900000, tax_amount: 35000, grand_total: 935000 });
+
+    const draft = await db.query<{ id: string }>(
+      `insert into bookings(user_id, trek_id, departure_id, status, adults, children, grand_total, trek_title, departure_date, contact_name, boarding_location_id)
+       values ($1, $2, $3, 'pending_auth', 1, 0, 310000, 'Room test', current_date + 30, 'Test', $4) returning id`, [USER, TREK, DEPARTURE, boarding]);
+    const done = await db.query("select * from finalize_booking($1, 310000)", [draft.rows[0].id]);
+    expect(done.rows[0]).toMatchObject({ boarding_total: 100000, subtotal: 300000, tax_amount: 10000, grand_total: 310000 });
   });
 
   it("keeps the renamed pricing function closed to browsers", async () => {
