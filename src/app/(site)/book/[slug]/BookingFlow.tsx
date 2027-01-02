@@ -147,11 +147,14 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
   const addonsTotal = addons.reduce((s, a) => s + (addonOn[a.id] ? a.price * pax : 0), 0);
   // Room-sharing rates are charged on top of the trek price (mirrors price_booking, migration 0042).
   const estimate = bookingTotal({ adults, children, adultUnit, childUnit, roomLines, addonsTotal, boardingTotal: pickupCharge });
-  const estimatedGst = gstAmount(estimate, tripCost.gst);
+  // GST never applies to the boarding charge (mirrors price_booking, migration 0049).
+  const estimatedGst = gstAmount(estimate - pickupCharge, tripCost.gst);
   // Once the booking is reserved, the server's own figures replace the estimates.
   const gst = finalRates?.tax ?? estimatedGst;
   const total = serverTotal ?? estimate + estimatedGst;
-  const subtotal = total - gst;
+  const taxable = total - gst - pickupCharge;
+  // Listed after GST when GST is charged, so the subtotal above it is exactly what was taxed.
+  const boardingLine = boarding && <PriceLine label={`Boarding: ${boarding.name}`} detail={pickupCharge === 0 ? undefined : `${pax} × ${rupees(boarding.price)}`} value={pickupCharge === 0 ? "Included" : rupees(pickupCharge)} />;
   const roomDiscount = roomLines.reduce((sum, line) => sum + (line.listed - line.unit) * line.quantity, 0);
   // Deposit option — mirrors the server's resolveCharge exactly, so the split
   // shown here is the split that will be charged. Only a real partial qualifies.
@@ -571,12 +574,13 @@ export default function BookingFlow({ trek, departures, addons, tripCost, payMod
               <PriceLine key={id} label={label} detail={listed === 0 ? `× ${quantity}` : `${quantity} × ${rupees(listed)}`} value={listed === 0 ? "Included" : rupees(listed * quantity)} />
             ))}
             {addons.filter((a) => addonOn[a.id]).map((a) => <PriceLine key={a.id} label={a.name} detail={`${pax} × ${rupees(a.price)}`} value={rupees(a.price * pax)} />)}
-            {boarding && <PriceLine label={`Boarding: ${boarding.name}`} detail={pickupCharge === 0 ? undefined : `${pax} × ${rupees(boarding.price)}`} value={pickupCharge === 0 ? "Included" : rupees(pickupCharge)} />}
+            {gst === 0 && boardingLine}
             {roomDiscount > 0 && <div className="bk-pl bk-save"><span>Room discount</span><b>−{rupees(roomDiscount)}</b></div>}
             <div className="bk-hr" />
             {gst > 0 && <>
-              <PriceLine label="Subtotal" value={rupees(subtotal)} />
-              <PriceLine label={gst === gstAmount(subtotal, tripCost.gst) ? `GST @ ${tripCost.gst}%` : "GST"} value={rupees(gst)} />
+              <PriceLine label="Subtotal" value={rupees(taxable)} />
+              <PriceLine label={gst === gstAmount(taxable, tripCost.gst) ? `GST @ ${tripCost.gst}%` : "GST"} value={rupees(gst)} />
+              {boardingLine}
               <div className="bk-hr" />
             </>}
             <div className="bk-total"><span className="bk-t">Total</span><span className="bk-v">{rupees(total)}</span></div>

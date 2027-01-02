@@ -41,9 +41,9 @@ export type RoomLine = { sharing: string; label?: string; quantity: number; rate
 // Absent on bookings priced before 0042, where the room rate replaced the trek price.
 export type RoomPricing = "add_on";
 
-/** GST in paise, rounded to the rupee. Mirrors price_booking() in SQL (0048). */
-export const gstAmount = (subtotal: number, percent: number) =>
-  Math.round((subtotal * Math.round(percent * 100)) / 1_000_000) * 100;
+/** GST in paise, rounded to the rupee. `taxable` excludes the boarding charge. Mirrors price_booking() in SQL (0049). */
+export const gstAmount = (taxable: number, percent: number) =>
+  Math.round((taxable * Math.round(percent * 100)) / 1_000_000) * 100;
 
 /** Booking total before GST, mirroring price_booking() in SQL (0042): room rates are charged on top of the trek price. */
 export function bookingTotal(parts: {
@@ -65,7 +65,7 @@ export type RoomSelection = z.infer<typeof roomSelection>;
 export const DEFAULT_ROOM_SELECTION: RoomSelection = { mode: "manual", rule: "lowest", room: null };
 
 const gstError = "Enter a GST rate from 0 to 40, for example 5.";
-/** Percent added on top of the whole booking; blank or 0 means none is added. */
+/** Percent added on top of everything except the boarding charge; blank or 0 means none is added. */
 const gst = z.string().trim().regex(/^(\d{1,2}(\.\d{1,2})?)?$/, gstError).transform(Number).pipe(z.number().max(40, gstError));
 
 const tripCostFields = z.object({

@@ -62,7 +62,7 @@ export function GstField({ value, setValue }: { value: TripCostForm; setValue: (
   return (
     <div className="space-y-2 border-t border-line pt-4">
       <label htmlFor="trek-gst" className="block text-sm font-bold text-ink">GST (%)</label>
-      <p id="trek-gst-help" className="text-sm text-gray-600">Added on top of the full booking: trek cost, room sharing, add-ons and pickup. Guests see it as its own line. Leave blank to add no GST and hide the line.</p>
+      <p id="trek-gst-help" className="text-sm text-gray-600">Added on top of the trek cost, room sharing and add-ons. Boarding point charges are not taxed. Guests see it as its own line. Leave blank to add no GST and hide the line.</p>
       <input id="trek-gst" aria-describedby="trek-gst-help" className="w-24 rounded-lg border border-line px-3 py-2 text-sm" inputMode="decimal" maxLength={5} placeholder="5" value={value.gst ?? ""} onChange={(event) => setValue({ ...value, gst: event.target.value })} />
     </div>
   );
